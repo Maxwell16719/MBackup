@@ -1,0 +1,11 @@
+BIN_1 = "6a4a78bbf5f4af5e2962c499"
+BIN_2 = "6a4a78cbda38895dfe3134d7"
+BIN_3 = "6a4a78def5f4af5e2962c50b"
+BIN_4 = "6a4a78e8f5f4af5e2962c51e"
+BIN_5 = "6a4a7b5ada38895dfe313c6e"
+BIN_6 = "6a4a7b65da38895dfe313c86"
+
+MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2"
+
+
+pyinstaller --onefile --windowed --name "Screen" screen.py

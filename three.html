@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mini Voxel World</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/examples/js/controls/PointerLockControls.js"></script>
+<script>
+  // --- Basic setup ---
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb); // sky
+
+  const camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    1000
+  );
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // --- Lighting ---
+  const sun = new THREE.DirectionalLight(0xffffff, 1);
+  sun.position.set(50, 100, 50);
+  scene.add(sun);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+  scene.add(ambient);
+
+  // --- Block helper ---
+  const blockSize = 1;
+  const blockGeo = new THREE.BoxGeometry(blockSize, blockSize, blockSize);
+
+  function addBlock(x, y, z, color = 0x55aa55) {
+    const mat = new THREE.MeshLambertMaterial({ color });
+    const mesh = new THREE.Mesh(blockGeo, mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  }
+
+  // --- Simple terrain (flat + random bumps) ---
+  const worldWidth = 32;
+  const worldDepth = 32;
+  const baseHeight = 0;
+
+  for (let x = 0; x < worldWidth; x++) {
+    for (let z = 0; z < worldDepth; z++) {
+      const height = baseHeight + Math.floor(Math.random() * 3); // small variation
+      for (let y = 0; y <= height; y++) {
+        const color = y === height ? 0x55aa55 : 0x8b7b5b; // grass vs dirt
+        addBlock(
+          (x - worldWidth / 2) * blockSize,
+          y * blockSize,
+          (z - worldDepth / 2) * blockSize,
+          color
+        );
+      }
+    }
+  }
+
+  // --- Ground plane (for visual) ---
+  const groundGeo = new THREE.PlaneGeometry(200, 200);
+  const groundMat = new THREE.MeshLambertMaterial({ color: 0x228b22 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -blockSize;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // --- Controls (PointerLock FPS) ---
+  const controls = new THREE.PointerLockControls(camera, document.body);
+  scene.add(controls.getObject());
+
+  camera.position.set(0, 5, 10);
+
+  document.body.addEventListener('click', () => {
+    controls.lock();
+  });
+
+  const move = { forward: false, backward: false, left: false, right: false };
+  const velocity = new THREE.Vector3();
+  const speed = 10.0;
+
+  document.addEventListener('keydown', (e) => {
+    switch (e.code) {
+      case 'KeyW': move.forward = true; break;
+      case 'KeyS': move.backward = true; break;
+      case 'KeyA': move.left = true; break;
+      case 'KeyD': move.right = true; break;
+    }
+  });
+
+  document.addEventListener('keyup', (e) => {
+    switch (e.code) {
+      case 'KeyW': move.forward = false; break;
+      case 'KeyS': move.backward = false; break;
+      case 'KeyA': move.left = false; break;
+      case 'KeyD': move.right = false; break;
+    }
+  });
+
+  // --- Simple animation loop ---
+  let lastTime = performance.now();
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    const time = performance.now();
+    const delta = (time - lastTime) / 1000;
+    lastTime = time;
+
+    velocity.set(0, 0, 0);
+
+    if (move.forward) velocity.z -= speed * delta;
+    if (move.backward) velocity.z += speed * delta;
+    if (move.left) velocity.x -= speed * delta;
+    if (move.right) velocity.x += speed * delta;
+
+    controls.moveRight(velocity.x * delta);
+    controls.moveForward(velocity.z * delta);
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  // --- Resize handling ---
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>

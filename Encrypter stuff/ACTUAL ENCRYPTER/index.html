@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Neon Encryptor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<h1 class="title">NEON ENCRYPTOR</h1>
+
+<!-- PIN -->
+<div class="panel">
+  <div class="label">PIN</div>
+  <input type="text" id="pinInput" class="input" placeholder="Enter PIN">
+</div>
+
+<!-- ENCRYPT FILE -->
+<div class="panel">
+  <div class="label">Encrypt File</div>
+  <input type="file" id="fileInput" class="input">
+  <button id="encryptBtn" class="btn">Encrypt File</button>
+
+  <div class="progressBlock">
+    <div class="progressBar"><div id="encProgress" class="progressFill"></div></div>
+    <div class="progressText">
+      <span id="encPercent">0%</span> —
+      <span id="encMB">0</span>MB /
+      <span id="encTotal">0</span>MB —
+      <span id="encSpeed">0</span> MB/s —
+      ETA <span id="encETA">0s</span>
+    </div>
+  </div>
+</div>
+
+<!-- ENCRYPT FOLDER -->
+<div class="panel">
+  <div class="label" id="folderLabel">Encrypt Folder</div>
+
+  <input type="file" id="folderInput" webkitdirectory directory multiple class="input">
+  <input type="file" id="folderInputiPad" multiple class="input" style="display:none;">
+
+  <button id="encryptFolderBtn" class="btn">Encrypt Folder</button>
+</div>
+
+<!-- FOLDER ENCRYPT PROGRESS -->
+<div class="panel">
+  <div class="label">Folder Encryption Progress</div>
+
+  <div class="subLabel" id="currentFileName">Current file: none</div>
+
+  <div class="subLabel">Overall Progress</div>
+  <div class="progressBar"><div id="overallProgress" class="progressFill"></div></div>
+  <div class="progressText">
+    <span id="overallPercent">0%</span> —
+    <span id="overallMB">0</span>MB /
+    <span id="overallTotal">0</span>MB —
+    ETA <span id="overallETA">0s</span>
+  </div>
+
+  <div class="subLabel">Current File Progress</div>
+  <div class="progressBar"><div id="fileProgress" class="progressFill"></div></div>
+  <div class="progressText">
+    <span id="filePercent">0%</span> —
+    ETA <span id="fileETA">0s</span>
+  </div>
+
+  <div class="subLabel">Chunk Progress</div>
+  <div class="progressBar"><div id="chunkProgress" class="progressFill"></div></div>
+  <div class="progressText">
+    <span id="chunkPercent">0%</span>
+  </div>
+
+  <div class="subLabel">
+    Files: <span id="fileIndex">0</span> /
+    <span id="fileCount">0</span>
+  </div>
+</div>
+
+<!-- DECRYPT -->
+<div class="panel">
+  <div class="label">Decrypt File or Folder</div>
+  <input type="file" id="decInput" class="input">
+  <button id="decryptBtn" class="btn">Decrypt</button>
+</div>
+
+<!-- FOLDER DECRYPT PROGRESS -->
+<div class="panel">
+  <div class="label">Folder Decryption Progress</div>
+
+  <div class="subLabel" id="decCurrentFileName">Current file: none</div>
+
+  <div class="subLabel">Overall Progress</div>
+  <div class="progressBar"><div id="decOverallProgress" class="progressFill"></div></div>
+  <div class="progressText">
+    <span id="decOverallPercent">0%</span> —
+    <span id="decOverallMB">0</span>MB /
+    <span id="decOverallTotal">0</span>MB —
+    ETA <span id="decOverallETA">0s</span>
+  </div>
+
+  <div class="subLabel">Current File Progress</div>
+  <div class="progressBar"><div id="decFileProgress" class="progressFill"></div></div>
+  <div class="progressText">
+    <span id="decFilePercent">0%</span> —
+    ETA <span id="decFileETA">0s</span>
+  </div>
+
+  <div class="subLabel">Chunk Progress</div>
+  <div class="progressBar"><div id="decChunkProgress" class="progressFill"></div></div>
+  <div class="progressText">
+    <span id="decChunkPercent">0%</span>
+  </div>
+
+  <div class="subLabel">
+    Files: <span id="decFileIndex">0</span> /
+    <span id="decFileCount">0</span>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="panel">
+  <div class="label">Log</div>
+  <div id="log" class="logBox"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

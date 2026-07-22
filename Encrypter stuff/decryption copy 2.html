@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Neon PIN Checker</title>
+  <style>
+    body {
+      background: #050a18;
+      color: #d0eaff;
+      font-family: "Segoe UI", sans-serif;
+      padding: 20px;
+    }
+    .title {
+      text-align: center;
+      font-size: 42px;
+      color: #6be6ff;
+      text-shadow: 0 0 20px #00eaff;
+      margin-bottom: 30px;
+    }
+    .panel {
+      background: rgba(10, 20, 40, 0.7);
+      border: 1px solid #1f3b70;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 30px;
+      box-shadow: 0 0 25px rgba(0, 200, 255, 0.25);
+    }
+    .label {
+      font-size: 20px;
+      font-weight: bold;
+      color: #7fe8ff;
+      text-shadow: 0 0 10px #00eaff;
+      margin-bottom: 10px;
+    }
+    .input {
+      width: 100%;
+      padding: 12px;
+      background: #0f1a33;
+      border: 1px solid #2a4a80;
+      border-radius: 8px;
+      color: #bfe8ff;
+      margin-bottom: 12px;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(90deg, #00eaff, #0077ff);
+      border: none;
+      border-radius: 8px;
+      color: #001020;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 15px #00c8ff;
+      transition: 0.2s;
+    }
+    .btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 25px #00eaff;
+    }
+    .logBox {
+      width: 100%;
+      height: 200px;
+      background: #0f1a33;
+      border: 1px solid #2a4a80;
+      border-radius: 8px;
+      padding: 10px;
+      overflow-y: auto;
+      color: #9fdcff;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1 class="title">NEON PIN CHECKER</h1>
+
+  <div class="panel">
+    <div class="label">.encpack File</div>
+    <input type="file" id="fileInput" class="input">
+  </div>
+
+  <div class="panel">
+    <div class="label">Brute Force Options</div>
+    <div class="input" style="background: transparent; border: none; padding: 0; color: #bfe8ff;">
+      This tool will try all keyboard combinations up to the selected length.
+    </div>
+    <input type="text" id="startFromInput" class="input" placeholder="Start from combination (optional)">
+    <input type="number" id="maxLengthInput" class="input" min="1" max="35" value="6" placeholder="Max length (1-35)">
+    <button id="startBruteBtn" class="btn">Start Brute Force</button>
+    <button id="stopBruteBtn" class="btn" style="margin-top: 10px; display: none;">Stop Brute Force</button>
+  </div>
+
+  <div class="panel">
+    <div class="label">Result</div>
+    <div id="log" class="logBox"></div>
+  </div>
+
+  <script>
+    function log(msg) {
+      const box = document.getElementById("log");
+      box.textContent += msg + "\n";
+      box.scrollTop = box.scrollHeight;
+    }
+
+    const alphabet =
+      `ABCDEFGHIJKLMNOPQRSTUVWXYZ` +
+      `abcdefghijklmnopqrstuvwxyz` +
+      `0123456789` +
+      `~\`!@#$%^&*()-_=+[{]}\\|;:'\",<.>/?`;
+
+    function abbreviateBigInt(value) {
+      const suffixes = ["", "K", "M", "B", "T", "P", "E", "Z", "Y"];
+      let n = BigInt(value);
+      let suffixIndex = 0;
+      while (n >= 1000n && suffixIndex < suffixes.length - 1) {
+        n /= 1000n;
+        suffixIndex++;
+      }
+      return `${n}${suffixes[suffixIndex]}`;
+    }
+
+    function totalComboCount(maxLength) {
+      const base = BigInt(alphabet.length);
+      let total = 0n;
+      let power = 1n;
+      for (let len = 1; len <= maxLength; len++) {
+        power *= base;
+        total += power;
+      }
+      return total;
+    }
+
+    function makeComboGenerator(maxLength, startCombo = "") {
+      const base = alphabet.length;
+      let indices = [0];
+      let done = false;
+      let length = 1;
+
+      if (startCombo) {
+        const trimmed = String(startCombo).trim();
+        if (trimmed.length > 0) {
+          if (trimmed.length > maxLength) {
+            throw new Error("Start combo length exceeds max length.");
+          }
+          const parsed = [];
+          for (const ch of trimmed) {
+            const idx = alphabet.indexOf(ch);
+            if (idx === -1) {
+              throw new Error(`Invalid character in start combo: ${ch}`);
+            }
+            parsed.push(idx);
+          }
+          indices = parsed;
+          length = indices.length;
+        }
+      }
+
+      return {
+        next() {
+          if (done) return null;
+          const combo = indices.map(i => alphabet[i]).join("");
+          let pos = indices.length - 1;
+          while (pos >= 0) {
+            indices[pos]++;
+            if (indices[pos] < base) break;
+            indices[pos] = 0;
+            pos--;
+          }
+
+          if (pos < 0) {
+            if (indices.length >= maxLength) {
+              done = true;
+            } else {
+              length++;
+              indices = new Array(length).fill(0);
+            }
+          }
+
+          return combo;
+        }
+      };
+    }
+
+    async function deriveKey(pin) {
+      const enc = new TextEncoder();
+      let raw = enc.encode(pin);
+      while (raw.length < 32) raw = new Uint8Array([...raw, ...enc.encode(pin)]);
+      raw = raw.slice(0, 32);
+      return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+    }
+
+    function readLineSafe(bytes, offsetObj) {
+      let offset = offsetObj.value;
+      if (offset >= bytes.length) throw new Error("Unexpected EOF");
+      let s = "";
+      while (offset < bytes.length && bytes[offset] !== 10) {
+        s += String.fromCharCode(bytes[offset]);
+        offset++;
+      }
+      offset++;
+      offsetObj.value = offset;
+      return s;
+    }
+
+    function peekLine(bytes, offset) {
+      let i = offset;
+      let s = "";
+      while (i < bytes.length && bytes[i] !== 10) {
+        s += String.fromCharCode(bytes[i]);
+        i++;
+      }
+      return s;
+    }
+
+    function parseEncpack(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const offsetObj = { value: 0 };
+
+      let folderName = null;
+      const files = [];
+
+      while (offsetObj.value < bytes.length) {
+        const line = readLineSafe(bytes, offsetObj);
+
+        if (line.startsWith("FOLDER:")) {
+          folderName = line.substring(7).trim();
+          continue;
+        }
+
+        if (line.startsWith("FILE:")) {
+          const path = line.substring(5).trim();
+          const chunks = [];
+
+          while (true) {
+            const peek = peekLine(bytes, offsetObj.value);
+            if (peek === "END_FILE") {
+              readLineSafe(bytes, offsetObj);
+              break;
+            }
+
+            if (offsetObj.value + 12 > bytes.length)
+              throw new Error("Corrupted file: Missing IV.");
+
+            const iv = bytes.slice(offsetObj.value, offsetObj.value + 12);
+            offsetObj.value += 12;
+
+            if (offsetObj.value + 4 > bytes.length)
+              throw new Error("Corrupted file: Missing length header.");
+
+            const lenBytes = bytes.slice(offsetObj.value, offsetObj.value + 4);
+            offsetObj.value += 4;
+
+            const length = new DataView(lenBytes.buffer).getUint32(0, true);
+
+            if (offsetObj.value + length > bytes.length)
+              throw new Error("Corrupted file: Encrypted chunk length mismatch.");
+
+            const encrypted = bytes.slice(offsetObj.value, offsetObj.value + length);
+            offsetObj.value += length;
+
+            chunks.push({ iv, encrypted });
+          }
+
+          files.push({ path, chunks });
+        }
+      }
+
+      return { folderName, files };
+    }
+
+    async function tryDecryptOneChunk(parsed, key) {
+      if (parsed.files.length === 0) throw new Error("No files in encpack.");
+      const firstFile = parsed.files[0];
+      if (firstFile.chunks.length === 0) throw new Error("No chunks in first file.");
+
+      const c = firstFile.chunks[0];
+
+      await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: c.iv },
+        key,
+        c.encrypted
+      );
+    }
+
+    let bruteForceAbort = false;
+    let lastTriedCombo = "";
+
+    async function bruteForceSearch(parsed, maxLength, startCombo) {
+      const generator = makeComboGenerator(maxLength, startCombo);
+      let attempts = 0;
+      const start = performance.now();
+      const statusInterval = 2000;
+      let lastStatus = performance.now();
+
+      while (true) {
+        if (bruteForceAbort) {
+          throw new Error("aborted");
+        }
+
+        const pin = generator.next();
+        if (pin === null) break;
+
+        lastTriedCombo = pin;
+        attempts++;
+
+        if (attempts % 500 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+
+        try {
+          const key = await deriveKey(pin);
+          await tryDecryptOneChunk(parsed, key);
+          const elapsed = ((performance.now() - start) / 1000).toFixed(1);
+          return { pin, attempts, elapsed };
+        } catch (err) {
+          // ignore all decryption failures and continue searching.
+        }
+
+        const now = performance.now();
+        if (now - lastStatus >= statusInterval) {
+          log(`Tried ${attempts} combos, current length ${pin.length}, last tried: ${pin}`);
+          lastStatus = now;
+        }
+      }
+
+      const elapsed = ((performance.now() - start) / 1000).toFixed(1);
+      return { pin: null, attempts, elapsed };
+    }
+
+    async function readFileAsArrayBuffer(file) {
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    document.getElementById("startBruteBtn").onclick = async () => {
+      const file = document.getElementById("fileInput").files[0];
+      const maxLength = Math.min(35, Math.max(1, parseInt(document.getElementById("maxLengthInput").value, 10) || 1));
+      const startCombo = document.getElementById("startFromInput").value.trim();
+      const startBruteBtn = document.getElementById("startBruteBtn");
+      const stopBruteBtn = document.getElementById("stopBruteBtn");
+
+      if (!file) return alert("Select .encpack file");
+
+      bruteForceAbort = false;
+      startBruteBtn.disabled = true;
+      stopBruteBtn.style.display = "block";
+      stopBruteBtn.disabled = false;
+
+      const total = totalComboCount(maxLength);
+      log(`Starting brute force up to ${maxLength} chars from ${startCombo || "beginning"}. Total combos: ${abbreviateBigInt(total)} (this may be effectively infinite for large max lengths).`);
+
+      let buffer;
+      try {
+        buffer = await readFileAsArrayBuffer(file);
+      } catch {
+        log("❌ Failed to read file.");
+        alert("❌ Failed to read file.");
+        startBruteBtn.disabled = false;
+        stopBruteBtn.style.display = "none";
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = parseEncpack(buffer);
+      } catch (err) {
+        log("❌ Not a valid .encpack file: " + err.message);
+        alert("❌ Not a valid .encpack file.");
+        startBruteBtn.disabled = false;
+        stopBruteBtn.style.display = "none";
+        return;
+      }
+
+      try {
+        const result = await bruteForceSearch(parsed, maxLength, startCombo);
+        if (result.pin) {
+          log(`✅ Found PIN: ${result.pin} after ${result.attempts} attempts in ${result.elapsed}s.`);
+          alert(`✅ Found PIN: ${result.pin}`);
+        } else {
+          log(`❌ Brute force finished without finding a valid PIN after ${result.attempts} attempts in ${result.elapsed}s.`);
+          alert("❌ No valid PIN found.");
+        }
+      } catch (err) {
+        if (err.message === "aborted") {
+          log("⏹️ Brute force stopped by user.");
+        } else {
+          log("❌ Brute force error: " + err.message);
+          alert("❌ Brute force error.");
+        }
+      } finally {
+        bruteForceAbort = false;
+        startBruteBtn.disabled = false;
+        stopBruteBtn.style.display = "none";
+      }
+    };
+
+    document.getElementById("stopBruteBtn").onclick = () => {
+      bruteForceAbort = true;
+      document.getElementById("stopBruteBtn").disabled = true;
+      if (lastTriedCombo) {
+        document.getElementById("startFromInput").value = lastTriedCombo;
+      }
+    };
+
+  </script>
+</body>
+</html>

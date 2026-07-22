@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>EncPack – One Button Encrypt/Decrypt</title>
+<script src="https://unpkg.com/fflate@0.8.0/umd/index.js"></script>
+<style>
+:root {
+  --bg: radial-gradient(circle at top, #111827 0, #020617 45%, #000 100%);
+  --bar: linear-gradient(90deg, #1d4ed8, #06b6d4);
+  --glow: #3b82f6;
+  --text: #f5f5ff;
+  --muted: #9a9ac0;
+}
+body.theme-blue { --bg: radial-gradient(circle at top,#111827 0,#020617 45%,#000 100%); --bar: linear-gradient(90deg,#1d4ed8,#06b6d4); --glow:#3b82f6; }
+body.theme-purple { --bg: radial-gradient(circle at top,#312e81 0,#1f2937 45%,#020617 100%); --bar: linear-gradient(90deg,#7c3aed,#ec4899); --glow:#a855f7; }
+body.theme-green { --bg: radial-gradient(circle at top,#064e3b 0,#022c22 45%,#020617 100%); --bar: linear-gradient(90deg,#16a34a,#22c55e); --glow:#22c55e; }
+body.theme-sunset { --bg: radial-gradient(circle at top,#7c2d12 0,#4b1d3a 45%,#020617 100%); --bar: linear-gradient(90deg,#fb923c,#ec4899,#8b5cf6); --glow:#fb923c; }
+body.theme-ice { --bg: radial-gradient(circle at top,#0f172a 0,#0b1120 45%,#020617 100%); --bar: linear-gradient(90deg,#0ea5e9,#22d3ee,#e5f3ff); --glow:#38bdf8; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding: 20px;
+  margin: 0;
+}
+
+h1 { margin-top: 0; }
+
+.card {
+  background: rgba(0,0,0,0.45);
+  border: 1px solid #262646;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+  margin-bottom: 18px;
+}
+
+label { font-size: 0.9rem; }
+
+select, input[type="password"], input[type="text"], textarea {
+  width: 100%;
+  padding: 7px 9px;
+  margin-top: 4px;
+  border-radius: 8px;
+  border: 1px solid #27274a;
+  background: #020617;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(90deg,#22c55e,#3b82f6);
+  color: white;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(59,130,246,0.5);
+}
+
+button:hover { filter: brightness(1.05); }
+
+.progress-bar {
+  height: 16px;
+  width: 100%;
+  background: #020617;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.progress-inner {
+  height: 100%;
+  width: 0%;
+  background: var(--bar);
+  background-size: 200% 100%;
+  box-shadow: 0 0 20px var(--glow);
+  transition: width .25s ease-out;
+}
+
+.progress-inner.active {
+  animation: flow 1.4s linear infinite;
+}
+
+@keyframes flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.stage-label {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+pre {
+  background: #020617;
+  padding: 10px;
+  border-radius: 10px;
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid #1f2937;
+  font-size: 0.8rem;
+}
+</style>
+</head>
+<body class="theme-blue">
+<h1>EncPack</h1>
+
+<div class="card">
+  <label><b>Theme</b>
+    <select id="theme">
+      <option value="blue">Blue</option>
+      <option value="purple">Purple</option>
+      <option value="green">Green</option>
+      <option value="sunset">Sunset</option>
+      <option value="ice">Ice</option>
+    </select>
+  </label>
+</div>
+
+<div class="card">
+  <h2>Encrypt</h2>
+  <p>Click to pick a file or ZIP. Hold <b>SHIFT</b> while clicking to pick a folder.</p>
+
+  <!-- ONE INPUT ONLY -->
+  <input type="file" id="input" webkitdirectory multiple style="display:none" />
+
+  <button id="pick">Choose file or folder</button>
+
+  <h3>Key mode</h3>
+  <label><input type="radio" name="km" value="pin" checked> PIN</label>
+  <label style="margin-left:10px;"><input type="radio" name="km" value="rand"> Random key</label>
+
+  <div id="pinwrap" style="margin-top:8px;">
+    <input type="password" id="pin" placeholder="PIN">
+  </div>
+
+  <button id="encrypt">Encrypt → .encpack</button>
+
+  <label style="margin-top:10px;display:block;"><b>Random key (for decrypt later)</b></label>
+  <textarea id="randout" readonly placeholder="Random key appears here when using Random mode"></textarea>
+</div>
+
+<div class="card">
+  <h2>Decrypt</h2>
+  <label><b>.encpack file</b>
+    <input type="file" id="decfile" />
+  </label>
+  <label style="margin-top:8px;"><b>PIN (if PIN mode)</b>
+    <input type="password" id="decpin" placeholder="PIN used for encryption">
+  </label>
+  <label style="margin-top:8px;"><b>Random key (hex, if Random mode)</b>
+    <input type="text" id="decrand" placeholder="Random key used for encryption">
+  </label>
+  <button id="decrypt">Decrypt</button>
+</div>
+
+<div class="card">
+  <h2>Progress</h2>
+
+  <div class="stage-label">Preparing</div>
+  <div class="progress-bar"><div class="progress-inner" id="p1"></div></div>
+
+  <div class="stage-label">Reading / Zipping</div>
+  <div class="progress-bar"><div class="progress-inner" id="p2"></div></div>
+
+  <div class="stage-label">Encrypting / Decrypting</div>
+  <div class="progress-bar"><div class="progress-inner" id="p3"></div></div>
+
+  <div id="eta" style="margin-top:8px;color:var(--muted);font-size:0.8rem;">
+    ETA: idle
+  </div>
+
+  <h3 style="margin-top:12px;">Log</h3>
+  <pre id="log"></pre>
+</div>
+
+<script>
+const log = m => {
+  const L = document.getElementById("log");
+  L.textContent += m + "\n";
+  L.scrollTop = L.scrollHeight;
+};
+
+const setP = (i, v) => {
+  const el = document.getElementById("p"+i);
+  el.style.width = v+"%";
+  if (v>0 && v<100) el.classList.add("active");
+  else el.classList.remove("active");
+};
+
+const etaEl = document.getElementById("eta");
+let startTime = 0;
+let totalBytes = 0;
+let processedBytes = 0;
+
+function resetProgress() {
+  setP(1,0); setP(2,0); setP(3,0);
+  etaEl.textContent = "ETA: idle";
+  processedBytes = 0;
+  totalBytes = 0;
+}
+
+function updateETA() {
+  if (!totalBytes || !startTime) {
+    etaEl.textContent = "ETA: calculating…";
+    return;
+  }
+  const now = performance.now();
+  const elapsed = (now - startTime) / 1000;
+  if (elapsed < 0.2 || processedBytes === 0) {
+    etaEl.textContent = "ETA: calculating…";
+    return;
+  }
+  const speed = processedBytes / elapsed;
+  const remaining = Math.max(0, totalBytes - processedBytes);
+  const eta = remaining / (speed || 1);
+  const mins = Math.floor(eta / 60);
+  const secs = Math.floor(eta % 60);
+  etaEl.textContent = `ETA: ${mins}m ${secs}s`;
+}
+
+document.getElementById("theme").onchange = e =>
+  document.body.className = "theme-"+e.target.value;
+
+document.getElementById("pick").onclick = e => {
+  const input = document.getElementById("input");
+  if (e.shiftKey) {
+    input.setAttribute("webkitdirectory", "");
+    input.multiple = true;
+  } else {
+    input.removeAttribute("webkitdirectory");
+    input.multiple = false;
+  }
+  input.click();
+};
+
+async function zipFolder(files, onProgress) {
+  log("Zipping folder…");
+  setP(1, 30);
+  setP(2, 10);
+  const out = {};
+  let doneBytes = 0;
+  for (const f of files) {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    out[f.webkitRelativePath] = buf;
+    doneBytes += buf.length;
+    processedBytes += buf.length;
+    if (onProgress) onProgress(doneBytes);
+    setP(2, 10 + (doneBytes / totalBytes) * 80);
+    updateETA();
+  }
+  const zipped = fflate.zipSync(out, { level: 0 });
+  setP(2, 100);
+  return zipped;
+}
+
+async function deriveKey(pin, salt) {
+  const base = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(pin),
+    "PBKDF2", false, ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey({
+    name:"PBKDF2", salt, iterations:200000, hash:"SHA-256"
+  }, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+
+async function randKey() {
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const key = await crypto.subtle.importKey(
+    "raw", raw, "AES-GCM", false, ["encrypt","decrypt"]
+  );
+  return {key, raw};
+}
+
+document.getElementById("encrypt").onclick = async () => {
+  const input = document.getElementById("input");
+  if (!input.files.length) {
+    alert("Pick a file or folder first");
+    return;
+  }
+
+  log("Encrypting…");
+  resetProgress();
+  etaEl.textContent = "ETA: calculating…";
+  startTime = performance.now();
+
+  let bytes, name, type;
+
+  if (input.hasAttribute("webkitdirectory")) {
+    totalBytes = Array.from(input.files).reduce((a,f)=>a+f.size,0);
+    if (!totalBytes) totalBytes = 1;
+    bytes = await zipFolder(input.files);
+    name = input.files[0].webkitRelativePath.split("/")[0] + ".zip";
+    type = "zip";
+  } else {
+    const f = input.files[0];
+    totalBytes = f.size || 1;
+    log("Reading file…");
+    setP(1, 30);
+    const buf = new Uint8Array(await f.arrayBuffer());
+    bytes = buf;
+    processedBytes = totalBytes;
+    setP(1, 100);
+    updateETA();
+    name = f.name;
+    type = name.toLowerCase().endsWith(".zip") ? "zip" : "file";
+  }
+
+  setP(2, 100);
+
+  const km = document.querySelector("input[name=km]:checked").value;
+  let key, salt = new Uint8Array(0), mode;
+
+  if (km === "pin") {
+    const pin = document.getElementById("pin").value;
+    if (!pin) { alert("Enter PIN"); return; }
+    salt = crypto.getRandomValues(new Uint8Array(16));
+    key = await deriveKey(pin, salt);
+    mode = "pin";
+  } else {
+    const r = await randKey();
+    key = r.key;
+    document.getElementById("randout").value =
+      [...r.raw].map(b=>b.toString(16).padStart(2,"0")).join("");
+    mode = "rand";
+  }
+
+  log("Encrypting data…");
+  setP(3, 20);
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const enc = await crypto.subtle.encrypt(
+    {name:"AES-GCM", iv:nonce}, key, bytes
+  );
+  setP(3, 100);
+  etaEl.textContent = "ETA: done";
+
+  const meta = {
+    mode,
+    salt: [...salt],
+    nonce: [...nonce],
+    original: name,
+    type
+  };
+  const m = new TextEncoder().encode(JSON.stringify(meta));
+  const ml = new Uint8Array(4);
+  new DataView(ml.buffer).setUint32(0, m.length);
+
+  const out = new Uint8Array(4 + m.length + enc.byteLength);
+  out.set(ml, 0);
+  out.set(m, 4);
+  out.set(new Uint8Array(enc), 4 + m.length);
+
+  log("Saving .encpack…");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([out]));
+  a.download = name + ".encpack";
+  a.click();
+};
+
+document.getElementById("decrypt").onclick = async () => {
+  const f = document.getElementById("decfile").files[0];
+  if (!f) { alert("Pick a .encpack file"); return; }
+
+  log("Decrypting…");
+  resetProgress();
+  startTime = performance.now();
+  totalBytes = f.size || 1;
+
+  const buf = new Uint8Array(await f.arrayBuffer());
+  processedBytes = buf.length;
+  setP(1, 100);
+  updateETA();
+
+  const ml = new DataView(buf.buffer).getUint32(0);
+  const meta = JSON.parse(new TextDecoder().decode(buf.slice(4,4+ml)));
+  const enc = buf.slice(4+ml);
+
+  let key;
+  if (meta.mode === "pin") {
+    const pin = document.getElementById("decpin").value;
+    if (!pin) { alert("Enter PIN"); return; }
+    key = await deriveKey(pin, new Uint8Array(meta.salt));
+  } else {
+    const hex = document.getElementById("decrand").value.trim();
+    if (!hex) { alert("Enter random key"); return; }
+    const raw = new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16)));
+    key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  }
+
+  log("Decrypting data…");
+  setP(2, 40);
+  const plain = await crypto.subtle.decrypt(
+    {name:"AES-GCM", iv:new Uint8Array(meta.nonce)},
+    key, enc
+  );
+  setP(2, 100);
+  etaEl.textContent = "ETA: done";
+
+  const name = prompt("Save decrypted file as:", meta.original) || meta.original;
+  setP(3, 100);
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([plain], {
+    type: meta.type === "zip" ? "application/zip" : "application/octet-stream"
+  }));
+  a.download = name;
+  a.click();
+};
+</script>
+</body>
+</html>
