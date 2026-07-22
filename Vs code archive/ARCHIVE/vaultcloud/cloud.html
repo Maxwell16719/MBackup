@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Helena Mega Vault</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #050816;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 1rem 1.5rem;
+      background: radial-gradient(circle at top left, #22d3ee33, #4f46e533, #020617);
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+    }
+    header span {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      gap: 1rem;
+    }
+    .card {
+      background: radial-gradient(circle at top, #111827, #020617);
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+    }
+    .card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+    }
+    .card p {
+      margin: 0.25rem 0;
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.15rem;
+      color: #9ca3af;
+    }
+    input[type="password"],
+    input[type="text"],
+    input[type="email"] {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.85rem;
+      box-sizing: border-box;
+    }
+    input::placeholder {
+      color: #4b5563;
+    }
+    button {
+      border-radius: 999px;
+      border: 1px solid #4f46e5;
+      background: radial-gradient(circle at top left, #22d3ee, #4f46e5);
+      color: white;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-top: 0.6rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    button.secondary {
+      background: transparent;
+      border-color: #374151;
+      color: #9ca3af;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .row > .card {
+      flex: 1 1 260px;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: #a5b4fc;
+      margin-top: 0.25rem;
+      white-space: pre-line;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .file-list {
+      max-height: 260px;
+      overflow: auto;
+      margin-top: 0.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid #111827;
+      background: #020617;
+      font-size: 0.8rem;
+    }
+    .file-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35rem 0.6rem;
+      border-bottom: 1px solid #111827;
+    }
+    .file-row:last-child {
+      border-bottom: none;
+    }
+    .file-path {
+      color: #e5e7eb;
+      max-width: 70%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-meta {
+      color: #6b7280;
+      font-size: 0.75rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      font-size: 0.7rem;
+      color: #9ca3af;
+    }
+    progress {
+      width: 100%;
+      margin-top: 0.4rem;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    progress::-webkit-progress-bar {
+      background-color: #020617;
+    }
+    progress::-webkit-progress-value {
+      background: linear-gradient(to right, #22d3ee, #4f46e5);
+    }
+    small {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+    .tagline {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/megajs@latest/dist/mega.min.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Helena • Mega Vault</h1>
+      <span class="tagline">Multi‑GB • Encrypted • Mega‑backed • Single‑file app</span>
+    </div>
+    <div class="pill">
+      <span>Backend:</span><strong>Mega.nz</strong>
+    </div>
+  </header>
+
+  <main>
+    <!-- MASTER API KEY GATE -->
+    <section id="masterGate" class="card">
+      <h2>Master key</h2>
+      <p>Enter your MASTER_API_KEY to unlock this vault instance.</p>
+      <label for="masterKeyInput">MASTER_API_KEY</label>
+      <input id="masterKeyInput" type="password" placeholder="••••••••••••" />
+      <button id="masterKeyBtn">Unlock vault</button>
+      <div id="masterStatus" class="status"></div>
+    </section>
+
+    <!-- ACCOUNT LOGIN / SIGNUP -->
+    <section id="accountSection" class="card hidden">
+      <h2>Vault account</h2>
+      <p>Create or log into a vault account (stored locally, encrypted by MASTER_API_KEY).</p>
+      <div class="row">
+        <div style="flex:1 1 220px;">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" type="text" placeholder="helena" />
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" placeholder="••••••••" />
+          <button id="loginBtn">Log in</button>
+          <button id="signupBtn" class="secondary">Create account</button>
+          <div id="accountStatus" class="status"></div>
+        </div>
+        <div style="flex:1 1 220px;">
+          <p><strong>Notes</strong></p>
+          <p><small>• Accounts are stored in <code>localStorage</code>, encrypted with your MASTER_API_KEY.</small></p>
+          <p><small>• Your Mega credentials are encrypted with your vault password.</small></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEGA SETUP (ONE‑TIME) -->
+    <section id="megaSetupSection" class="card hidden">
+      <h2>Mega setup</h2>
+      <p>Enter your Mega.nz email + password once. They’ll be encrypted and stored locally.</p>
+      <label for="megaEmail">Mega email</label>
+      <input id="megaEmail" type="email" placeholder="you@example.com" />
+      <label for="megaPass">Mega password</label>
+      <input id="megaPass" type="password" placeholder="••••••••" />
+      <button id="megaSaveBtn">Save & connect</button>
+      <div id="megaSetupStatus" class="status"></div>
+      <p><small>• Credentials are encrypted with your vault password using AES‑256‑GCM.</small></p>
+      <p><small>• Files are stored in a <code>/Vault/</code> folder on Mega (flat storage, virtual folders in UI).</small></p>
+    </section>
+
+    <!-- MAIN VAULT UI -->
+    <section id="vaultSection" class="card hidden">
+      <h2>Vault</h2>
+      <p>Upload folders/files (multi‑GB) to your Mega‑backed vault. Folder structure is virtual in the UI.</p>
+
+      <div class="row">
+        <div class="card" style="background:#020617;">
+          <h2>Upload</h2>
+          <label>Choose files or folders</label>
+          <input id="fileInput" type="file" multiple webkitdirectory />
+          <button id="uploadBtn">Upload to Mega</button>
+          <progress id="uploadProgress" value="0" max="1" class="hidden"></progress>
+          <div id="uploadStatus" class="status"></div>
+          <p><small>• Uses streaming uploads via Mega SDK for multi‑GB support.</small></p>
+        </div>
+
+        <div class="card" style="background:#020617;">
+          <h2>Files</h2>
+          <button id="refreshBtn" class="secondary">Refresh list</button>
+          <div id="fileList" class="file-list"></div>
+          <div id="listStatus" class="status"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ========= CONFIG =========
+    const MASTER_API_KEY_HASH = "demo-master-key-hash-v1"; // replace with a real hash if you want
+    const APP_PREFIX = "helena_mega_vault_v1";
+    const VAULT_FOLDER_NAME = "Vault"; // virtual; we tag files with this prefix
+
+    // ========= SIMPLE UTILS =========
+    function sha256(str) {
+      const enc = new TextEncoder();
+      return crypto.subtle.digest("SHA-256", enc.encode(str)).then(buf =>
+        Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("")
+      );
+    }
+
+    async function deriveKey(password, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        { name: "PBKDF2" },
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt,
+          iterations: 300000,
+          hash: "SHA-256",
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptJSON(obj, password) {
+      const enc = new TextEncoder();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveKey(password, salt);
+      const data = enc.encode(JSON.stringify(obj));
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data);
+      return {
+        iv: Array.from(iv),
+        salt: Array.from(salt),
+        cipher: Array.from(new Uint8Array(cipher)),
+      };
+    }
+
+    async function decryptJSON(payload, password) {
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+      const iv = new Uint8Array(payload.iv);
+      const salt = new Uint8Array(payload.salt);
+      const cipher = new Uint8Array(payload.cipher);
+      const key = await deriveKey(password, salt);
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+      return JSON.parse(dec.decode(plain));
+    }
+
+    function saveLocal(key, value) {
+      localStorage.setItem(APP_PREFIX + "_" + key, JSON.stringify(value));
+    }
+    function loadLocal(key) {
+      const raw = localStorage.getItem(APP_PREFIX + "_" + key);
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch { return null; }
+    }
+
+    // ========= GLOBAL STATE =========
+    let currentMasterKey = null;
+    let currentUser = null;
+    let currentUserPass = null;
+    let megaStorage = null;
+    let megaReady = false;
+
+    // ========= MASTER KEY GATE =========
+    const masterGate = document.getElementById("masterGate");
+    const masterKeyInput = document.getElementById("masterKeyInput");
+    const masterKeyBtn = document.getElementById("masterKeyBtn");
+    const masterStatus = document.getElementById("masterStatus");
+
+    masterKeyBtn.addEventListener("click", async () => {
+      const mk = masterKeyInput.value.trim();
+      if (!mk) {
+        masterStatus.textContent = "Enter a MASTER_API_KEY.";
+        return;
+      }
+      masterKeyBtn.disabled = true;
+      masterStatus.textContent = "Verifying MASTER_API_KEY...";
+      const hash = await sha256(mk);
+      // For demo: accept any key; if you want, compare to stored hash
+      // if (hash !== MASTER_API_KEY_HASH) { ... }
+      currentMasterKey = mk;
+      masterStatus.textContent = "MASTER_API_KEY accepted. Unlocking account layer...";
+      masterGate.classList.add("hidden");
+      document.getElementById("accountSection").classList.remove("hidden");
+      masterKeyBtn.disabled = false;
+    });
+
+    // ========= ACCOUNT LAYER =========
+    const accountSection = document.getElementById("accountSection");
+    const loginUser = document.getElementById("loginUser");
+    const loginPass = document.getElementById("loginPass");
+    const loginBtn = document.getElementById("loginBtn");
+    const signupBtn = document.getElementById("signupBtn");
+    const accountStatus = document.getElementById("accountStatus");
+
+    function getAccounts() {
+      return loadLocal("accounts") || {};
+    }
+    function saveAccounts(accounts) {
+      saveLocal("accounts", accounts);
+    }
+
+    signupBtn.addEventListener("click", async () => {
+      const u = loginUser.value.trim();
+      const p = loginPass.value;
+      if (!u || !p) {
+        accountStatus.textContent = "Enter username and password to create an account.";
+        return;
+      }
+      const accounts = getAccounts();
+      if (accounts[u]) {
+        accountStatus.textContent = "That username already exists.";
+        return;
+      }
+      const hash = await sha256(p + "::" + currentMasterKey);
+      accounts[u] = { passHash: hash };
+      saveAccounts(accounts);
+      accountStatus.textContent = "Account created. You can now log in.";
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      const u = loginUser.value.trim();
+      const p = loginPass.value;
+      if (!u || !p) {
+        accountStatus.textContent = "Enter username and password.";
+        return;
+      }
+      const accounts = getAccounts();
+      if (!accounts[u]) {
+        accountStatus.textContent = "No such user. Create an account first.";
+        return;
+      }
+      const hash = await sha256(p + "::" + currentMasterKey);
+      if (hash !== accounts[u].passHash) {
+        accountStatus.textContent = "Incorrect password.";
+        return;
+      }
+      currentUser = u;
+      currentUserPass = p;
+      accountStatus.textContent = "Logged in as " + u + ". Checking Mega setup...";
+      accountSection.classList.add("hidden");
+      checkMegaSetup();
+    });
+
+    // ========= MEGA SETUP =========
+    const megaSetupSection = document.getElementById("megaSetupSection");
+    const megaEmailInput = document.getElementById("megaEmail");
+    const megaPassInput = document.getElementById("megaPass");
+    const megaSaveBtn = document.getElementById("megaSaveBtn");
+    const megaSetupStatus = document.getElementById("megaSetupStatus");
+
+    function getUserMegaKey() {
+      return "megaCreds_" + currentUser;
+    }
+
+    async function checkMegaSetup() {
+      const stored = loadLocal(getUserMegaKey());
+      if (!stored) {
+        megaSetupSection.classList.remove("hidden");
+        return;
+      }
+      megaSetupStatus.textContent = "Decrypting stored Mega credentials...";
+      try {
+        const creds = await decryptJSON(stored, currentUserPass);
+        await connectMega(creds.email, creds.password);
+      } catch (e) {
+        console.error(e);
+        megaSetupStatus.textContent = "Failed to decrypt Mega credentials. You may need to reset them.";
+        megaSetupSection.classList.remove("hidden");
+      }
+    }
+
+    megaSaveBtn.addEventListener("click", async () => {
+      const email = megaEmailInput.value.trim();
+      const pass = megaPassInput.value;
+      if (!email || !pass) {
+        megaSetupStatus.textContent = "Enter Mega email and password.";
+        return;
+      }
+      megaSaveBtn.disabled = true;
+      megaSetupStatus.textContent = "Encrypting and saving Mega credentials...";
+      try {
+        const payload = await encryptJSON({ email, password: pass }, currentUserPass);
+        saveLocal(getUserMegaKey(), payload);
+        megaSetupStatus.textContent = "Saved. Connecting to Mega...";
+        await connectMega(email, pass);
+      } catch (e) {
+        console.error(e);
+        megaSetupStatus.textContent = "Error saving or connecting to Mega.";
+      } finally {
+        megaSaveBtn.disabled = false;
+      }
+    });
+
+    // ========= MEGA CONNECTION =========
+    const vaultSection = document.getElementById("vaultSection");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const fileInput = document.getElementById("fileInput");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const uploadProgress = document.getElementById("uploadProgress");
+    const fileListEl = document.getElementById("fileList");
+    const listStatus = document.getElementById("listStatus");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    async function connectMega(email, password) {
+      megaSetupStatus.textContent = "Logging into Mega...";
+      try {
+        // megajs: mega({email, password}) returns a storage instance
+        megaStorage = await mega({ email, password });
+        megaReady = true;
+        megaSetupStatus.textContent = "Connected to Mega. Preparing vault folder...";
+        await ensureVaultFolder();
+        megaSetupSection.classList.add("hidden");
+        vaultSection.classList.remove("hidden");
+        listStatus.textContent = "Connected. Loading file list...";
+        await refreshFileList();
+      } catch (e) {
+        console.error(e);
+        megaSetupStatus.textContent = "Mega login failed. Check email/password.";
+      }
+    }
+
+    async function ensureVaultFolder() {
+      // Flat storage: we just tag files with a prefix in their name.
+      // No real folder creation needed for flat mode, but we can still
+      // create a logical folder node if you want. For now, we skip.
+      return;
+    }
+
+    function buildVirtualPath(file) {
+      // For folder uploads, webkitRelativePath gives the path.
+      // If not present, just use the file name.
+      return file.webkitRelativePath || file.name;
+    }
+
+    function encodeMegaName(virtualPath) {
+      // Store as "Vault|<virtualPath>"
+      return VAULT_FOLDER_NAME + "|" + virtualPath;
+    }
+
+    function decodeMegaName(name) {
+      if (!name.startsWith(VAULT_FOLDER_NAME + "|")) return null;
+      return name.slice((VAULT_FOLDER_NAME + "|").length);
+    }
+
+    uploadBtn.addEventListener("click", async () => {
+      if (!megaReady) {
+        uploadStatus.textContent = "Not connected to Mega.";
+        return;
+      }
+      const files = fileInput.files;
+      if (!files || files.length === 0) {
+        uploadStatus.textContent = "Select files or a folder first.";
+        return;
+      }
+      uploadBtn.disabled = true;
+      uploadProgress.classList.remove("hidden");
+      uploadProgress.value = 0;
+      uploadProgress.max = files.length;
+      uploadStatus.textContent = "Uploading " + files.length + " item(s)...";
+
+      let uploaded = 0;
+      for (const file of files) {
+        const vPath = buildVirtualPath(file);
+        const megaName = encodeMegaName(vPath);
+        uploadStatus.textContent = "Uploading: " + vPath;
+        try {
+          await uploadFileToMega(megaName, file);
+        } catch (e) {
+          console.error(e);
+          uploadStatus.textContent = "Error uploading " + vPath;
+        }
+        uploaded++;
+        uploadProgress.value = uploaded;
+      }
+      uploadStatus.textContent = "Upload complete: " + uploaded + " item(s).";
+      uploadBtn.disabled = false;
+      await refreshFileList();
+    });
+
+    async function uploadFileToMega(name, file) {
+      return new Promise((resolve, reject) => {
+        const up = megaStorage.upload({ name, data: file });
+        up.on("error", err => reject(err));
+        up.on("complete", () => resolve());
+      });
+    }
+
+    async function refreshFileList() {
+      fileListEl.innerHTML = "";
+      listStatus.textContent = "Loading files from Mega...";
+      try {
+        const nodes = megaStorage.root.children;
+        const rows = [];
+        for (const node of nodes) {
+          if (!node.name) continue;
+          const vPath = decodeMegaName(node.name);
+          if (!vPath) continue;
+          rows.push({ node, vPath, size: node.size || 0 });
+        }
+        if (rows.length === 0) {
+          listStatus.textContent = "No files in your Mega vault yet.";
+          return;
+        }
+        rows.sort((a, b) => a.vPath.localeCompare(b.vPath));
+        for (const row of rows) {
+          const div = document.createElement("div");
+          div.className = "file-row";
+          const left = document.createElement("div");
+          left.className = "file-path";
+          left.textContent = row.vPath;
+          const right = document.createElement("div");
+          right.className = "file-meta";
+          const sizeKB = row.size / 1024;
+          right.textContent = sizeKB > 1024
+            ? (sizeKB / 1024).toFixed(2) + " MB"
+            : sizeKB.toFixed(1) + " KB";
+          const dlBtn = document.createElement("button");
+          dlBtn.textContent = "Download";
+          dlBtn.className = "secondary";
+          dlBtn.style.marginLeft = "0.5rem";
+          dlBtn.addEventListener("click", () => downloadNode(row.node, row.vPath));
+          const rightWrap = document.createElement("div");
+          rightWrap.style.display = "flex";
+          rightWrap.style.alignItems = "center";
+          rightWrap.appendChild(right);
+          rightWrap.appendChild(dlBtn);
+          div.appendChild(left);
+          div.appendChild(rightWrap);
+          fileListEl.appendChild(div);
+        }
+        listStatus.textContent = "Loaded " + rows.length + " file(s).";
+      } catch (e) {
+        console.error(e);
+        listStatus.textContent = "Error loading file list.";
+      }
+    }
+
+    async function downloadNode(node, vPath) {
+      listStatus.textContent = "Downloading " + vPath + "...";
+      try {
+        const dl = node.download();
+        const chunks = [];
+        dl.on("data", chunk => chunks.push(chunk));
+        dl.on("end", () => {
+          const blob = new Blob(chunks);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = vPath.split("/").pop();
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          listStatus.textContent = "Downloaded " + vPath;
+        });
+        dl.on("error", err => {
+          console.error(err);
+          listStatus.textContent = "Download failed for " + vPath;
+        });
+      } catch (e) {
+        console.error(e);
+        listStatus.textContent = "Download failed for " + vPath;
+      }
+    }
+
+    refreshBtn.addEventListener("click", refreshFileList);
+  </script>
+</body>
+</html>

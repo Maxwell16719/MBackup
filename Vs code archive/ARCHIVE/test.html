@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JsonBin Chat</title>
+
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: #0b1020;
+    color: #e9f3ff;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 40px;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 600px;
+    background: #141a33;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.4);
+  }
+
+  h1 {
+    text-align: center;
+    margin-top: 0;
+  }
+
+  #name-screen, #chat-screen {
+    display: none;
+  }
+
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #2b355a;
+    background: #0f1426;
+    color: #e9f3ff;
+    margin-top: 8px;
+  }
+
+  button {
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: none;
+    background: #00c2ff;
+    color: #04101f;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #messages {
+    margin-top: 12px;
+    height: 260px;
+    overflow-y: auto;
+    background: #0f1426;
+    border-radius: 6px;
+    padding: 10px;
+    border: 1px solid #2b355a;
+    font-size: 14px;
+    white-space: pre-wrap;
+  }
+
+  .msg-line {
+    margin-bottom: 6px;
+  }
+
+  .msg-name {
+    color: #00c2ff;
+    font-weight: 600;
+  }
+
+  .system {
+    color: #ffb347;
+    font-style: italic;
+  }
+
+  #input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  #chat-input {
+    flex: 1;
+  }
+
+  #status {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #9fb3ff;
+  }
+
+  /* LOCAL OVERLAY */
+  #local-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9998;
+  }
+
+  #local-box {
+    background: #141a33;
+    padding: 20px;
+    border-radius: 12px;
+    width: 300px;
+    text-align: left;
+    box-shadow: 0 0 25px rgba(0,0,0,0.5);
+  }
+
+  #local-box pre {
+    white-space: pre-wrap;
+    font-size: 14px;
+    color: #e9f3ff;
+  }
+
+  /* LOCK OVERLAY */
+  #unlock-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  }
+
+  #unlock-box {
+    background: #141a33;
+    padding: 22px;
+    border-radius: 12px;
+    width: 260px;
+    text-align: center;
+  }
+
+  #unlock-error {
+    margin-top: 8px;
+    color: #ff6b6b;
+    font-size: 13px;
+  }
+</style>
+</head>
+
+<body>
+
+<!-- LOCK OVERLAY -->
+<div id="unlock-overlay">
+  <div id="unlock-box">
+    <h2>Chat Locked</h2>
+    <p>Enter password to reopen:</p>
+    <input id="unlock-input" type="password" placeholder="Password">
+    <button id="unlock-btn">Unlock</button>
+    <div id="unlock-error"></div>
+  </div>
+</div>
+
+<!-- LOCAL OVERLAY -->
+<div id="local-overlay">
+  <div id="local-box">
+    <h2 id="local-title"></h2>
+    <pre id="local-text"></pre>
+    <button id="local-close">Close</button>
+  </div>
+</div>
+
+<div id="app">
+  <h1>JsonBin Chat</h1>
+
+  <div id="name-screen">
+    <label>Enter your name:</label>
+    <input id="name-input" type="text">
+    <button id="name-continue">Join Chat</button>
+  </div>
+
+  <div id="chat-screen">
+    <div id="status">Connecting...</div>
+    <div id="messages"></div>
+
+    <div id="input-row">
+      <input id="chat-input" type="text" placeholder="Type a message">
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== CONFIG ======
+  const API_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+  const BIN_ID  = "6a24bf44da38895dfe92f4e0";
+  const UNLOCK_PASSWORD = "13579";
+  // ====================
+
+  const nameScreen = document.getElementById("name-screen");
+  const chatScreen = document.getElementById("chat-screen");
+  const nameInput = document.getElementById("name-input");
+  const nameContinue = document.getElementById("name-continue");
+  const messagesDiv = document.getElementById("messages");
+  const chatInput = document.getElementById("chat-input");
+  const sendBtn = document.getElementById("send-btn");
+  const statusDiv = document.getElementById("status");
+
+  const unlockOverlay = document.getElementById("unlock-overlay");
+  const unlockInput = document.getElementById("unlock-input");
+  const unlockBtn = document.getElementById("unlock-btn");
+  const unlockError = document.getElementById("unlock-error");
+
+  const localOverlay = document.getElementById("local-overlay");
+  const localTitle = document.getElementById("local-title");
+  const localText = document.getElementById("local-text");
+  const localClose = document.getElementById("local-close");
+
+  localClose.addEventListener("click", () => {
+    localOverlay.style.display = "none";
+  });
+
+  let userName = "";
+  let currentData = { running: true, messages: [], users: [], kicked: [], popups: [] };
+
+  nameScreen.style.display = "block";
+
+  nameContinue.addEventListener("click", async () => {
+    const n = nameInput.value.trim();
+    if (!n) return;
+    userName = n;
+
+    nameScreen.style.display = "none";
+    chatScreen.style.display = "block";
+
+    currentData = await fetchBin();
+
+    if (!currentData.users) currentData.users = [];
+    if (!currentData.messages) currentData.messages = [];
+    if (!currentData.kicked) currentData.kicked = [];
+    if (!currentData.popups) currentData.popups = [];
+
+    // Auto-unkick on refresh
+    currentData.kicked = currentData.kicked.filter(k => k.name !== userName);
+
+    if (!currentData.users.includes(userName)) {
+      currentData.users.push(userName);
+    }
+
+    currentData.messages.push({
+      name: "SYSTEM",
+      text: `${userName} joined`,
+      timestamp: Date.now()
+    });
+
+    currentData = await updateBin(currentData);
+    startChat();
+  });
+
+  async function fetchBin() {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+      headers: { "X-Master-Key": API_KEY }
+    });
+    const json = await res.json();
+    return json.record;
+  }
+
+  async function updateBin(newData) {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": API_KEY
+      },
+      body: JSON.stringify(newData)
+    });
+    const json = await res.json();
+    return json.record;
+  }
+
+  function renderMessages() {
+    messagesDiv.innerHTML = "";
+    (currentData.messages || []).forEach(m => {
+      const line = document.createElement("div");
+      line.className = "msg-line";
+      const isSystem = m.name === "SYSTEM";
+      line.innerHTML = `<span class="${isSystem ? "system" : "msg-name"}">${m.name}:</span> ${m.text}`;
+      messagesDiv.appendChild(line);
+    });
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  function updateRunningUI() {
+    if (currentData.running) {
+      statusDiv.textContent = "Chat is running.";
+      sendBtn.disabled = false;
+      chatInput.disabled = false;
+      unlockOverlay.style.display = "none";
+    } else {
+      statusDiv.textContent = "Chat is CLOSED.";
+      sendBtn.disabled = true;
+      chatInput.disabled = true;
+      unlockOverlay.style.display = "flex";
+    }
+  }
+
+  async function startChat() {
+    currentData = await fetchBin();
+    renderMessages();
+    updateRunningUI();
+
+    setInterval(async () => {
+      currentData = await fetchBin();
+      renderMessages();
+      updateRunningUI();
+
+      // KICK CHECK
+      if (currentData.kicked) {
+        const entry = currentData.kicked.find(k => k.name === userName);
+        if (entry) {
+          localTitle.textContent = "You were kicked";
+          localText.textContent = `${entry.by} kicked you because:\n${entry.reason}`;
+          localOverlay.style.display = "flex";
+          chatInput.disabled = true;
+          sendBtn.disabled = true;
+        }
+      }
+
+      // POPUP CHECK
+      if (currentData.popups && currentData.popups.length > 0) {
+        let shown = false;
+
+        currentData.popups = currentData.popups.filter(p => {
+          if (!shown && (p.target === userName || p.target === "All")) {
+            localTitle.textContent = p.title;
+            localText.textContent = p.text;
+            localOverlay.style.display = "flex";
+            shown = true;
+            return false;
+          }
+          return true;
+        });
+
+        if (shown) {
+          currentData = await updateBin(currentData);
+        }
+      }
+
+    }, 500);
+  }
+
+  async function handleSend() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    chatInput.value = "";
+
+    if (!currentData.running) return;
+
+    // /help
+    if (text === "/help") {
+      localTitle.textContent = "Commands";
+      localText.textContent = `
+/undo - Undo your last message
+/rename old new - Rename a user
+/list - Show people in chat
+/chat name message - Speak as someone else
+/clear - Clear all messages
+/close - Lock the chat
+/kick name "reason" - Kick a user (they can rejoin)
+/popup name "Title" "Text" - Show a popup to a user or All
+/help - Show this help menu
+`;
+      localOverlay.style.display = "flex";
+      return;
+    }
+
+    // /list
+    if (text === "/list") {
+      localTitle.textContent = "People in Chat";
+      localText.textContent = (currentData.users || []).join("\n");
+      localOverlay.style.display = "flex";
+      return;
+    }
+
+    // /kick
+    if (text.startsWith("/kick ")) {
+      const match = text.match(/^\/kick\s+(\S+)\s+"(.+)"$/);
+      if (match) {
+        const target = match[1];
+        const reason = match[2];
+
+        if (!currentData.kicked) currentData.kicked = [];
+
+        currentData.kicked.push({
+          name: target,
+          by: userName,
+          reason: reason
+        });
+
+        currentData.messages.push({
+          name: "SYSTEM",
+          text: `${target} was kicked by ${userName}.`,
+          timestamp: Date.now()
+        });
+
+        currentData = await updateBin(currentData);
+        renderMessages();
+      }
+      return;
+    }
+
+    // /popup
+    if (text.startsWith("/popup ")) {
+      const match = text.match(/^\/popup\s+(\S+)\s+"(.+)"\s+"(.+)"$/);
+      if (match) {
+        const target = match[1];
+        const title = match[2];
+        const msg = match[3];
+
+        if (!currentData.popups) currentData.popups = [];
+
+        currentData.popups.push({
+          target: target,
+          title: title,
+          text: msg
+        });
+
+        currentData = await updateBin(currentData);
+      }
+      return;
+    }
+
+    // /undo
+    if (text === "/undo") {
+      for (let i = currentData.messages.length - 1; i >= 0; i--) {
+        if (currentData.messages[i].name === userName) {
+          currentData.messages.splice(i, 1);
+          break;
+        }
+      }
+      currentData = await updateBin(currentData);
+      renderMessages();
+      return;
+    }
+
+    // /rename
+    if (text.startsWith("/rename ")) {
+      const parts = text.split(" ");
+      if (parts.length >= 3) {
+        const oldName = parts[1];
+        const newName = parts.slice(2).join(" ");
+
+        currentData.messages.forEach(m => {
+          if (m.name === oldName) m.name = newName;
+        });
+
+        if (userName === oldName) userName = newName;
+
+        currentData = await updateBin(currentData);
+        renderMessages();
+      }
+      return;
+    }
+
+    // /chat
+    if (text.startsWith("/chat ")) {
+      const parts = text.split(" ");
+      const targetName = parts[1];
+      const msg = parts.slice(2).join(" ");
+
+      currentData.messages.push({
+        name: targetName,
+        text: msg,
+        timestamp: Date.now()
+      });
+
+      currentData = await updateBin(currentData);
+      renderMessages();
+      return;
+    }
+
+    // /clear
+    if (text === "/clear") {
+      currentData.messages = [];
+      currentData = await updateBin(currentData);
+      renderMessages();
+      return;
+    }
+
+    // /close
+    if (text === "/close") {
+      currentData.messages.push({
+        name: "SYSTEM",
+        text: "Conversation closed.",
+        timestamp: Date.now()
+      });
+      currentData.running = false;
+      currentData = await updateBin(currentData);
+      renderMessages();
+      updateRunningUI();
+      return;
+    }
+
+    // NORMAL MESSAGE
+    currentData.messages.push({
+      name: userName,
+      text: text,
+      timestamp: Date.now()
+    });
+
+    currentData = await updateBin(currentData);
+    renderMessages();
+  }
+
+  sendBtn.addEventListener("click", handleSend);
+
+  chatInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSend();
+    }
+  });
+
+  unlockBtn.addEventListener("click", async () => {
+    if (unlockInput.value.trim() !== UNLOCK_PASSWORD) {
+      unlockError.textContent = "Incorrect password.";
+      return;
+    }
+
+    currentData.running = true;
+    currentData = await updateBin(currentData);
+
+    unlockInput.value = "";
+    unlockError.textContent = "";
+    updateRunningUI();
+  });
+</script>
+
+</body>
+</html>

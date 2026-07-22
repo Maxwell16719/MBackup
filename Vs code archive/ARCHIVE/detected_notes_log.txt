@@ -1,0 +1,1 @@
+Timestamp(ms)	NoteName	Frequency(Hz)	Confidence	Duration(ms)	KeyIndex	AdditionalInfo

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Multiplayer 3D Parkour (JSONBin)</title>
+<style>
+  body { margin:0; overflow:hidden; font-family:sans-serif; }
+  #ui {
+    position:fixed; top:10px; left:10px;
+    background:rgba(0,0,0,0.6); color:#fff;
+    padding:10px; border-radius:6px;
+    z-index:10;
+  }
+  #ui input { width:120px; }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <label>Name: <input id="playerName" type="text" placeholder="Runner1"></label>
+  <button id="joinBtn">Join</button>
+  <span id="status"></span>
+  <div style="font-size:12px;margin-top:6px;">
+    WASD / Arrows = Move • Space = Jump
+  </div>
+</div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+<script>
+// =========================
+// JSONBIN CONFIG
+// =========================
+const BIN_ID = "6a4c23fef5f4af5e29694838";
+const MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const POLL_INTERVAL = 800;
+
+// =========================
+// DOM
+// =========================
+const nameInput = document.getElementById("playerName");
+const joinBtn = document.getElementById("joinBtn");
+const statusSpan = document.getElementById("status");
+
+// =========================
+// GAME STATE
+// =========================
+let gameState = { players:{} };
+let currentPlayer = null;
+let pollTimer = null;
+
+// =========================
+// THREE.JS SETUP
+// =========================
+let scene, camera, renderer;
+let platforms = [];
+let playerMesh = null;
+let otherPlayers = {};
+
+let keys = {};
+let velocityY = 0;
+const GRAVITY = -0.02;
+const JUMP_FORCE = 0.35;
+const MOVE_SPEED = 0.08;
+
+function init3D() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x202030);
+
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0,2,6);
+
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const light = new THREE.DirectionalLight(0xffffff,1);
+  light.position.set(5,10,7);
+  scene.add(light);
+
+  scene.add(new THREE.AmbientLight(0x404040));
+
+  // Ground
+  addPlatform(0,-0.25,0,20,0.5,20,0x303030);
+
+  // Parkour platforms
+  addPlatform(0,1,-3);
+  addPlatform(2,2,-6);
+  addPlatform(-2,3,-9);
+  addPlatform(0,4,-12);
+
+  // Player cube
+  const geo = new THREE.BoxGeometry(0.6,1,0.6);
+  const mat = new THREE.MeshStandardMaterial({ color:0x00ffcc });
+  playerMesh = new THREE.Mesh(geo,mat);
+  playerMesh.position.set(0,1,0);
+  scene.add(playerMesh);
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.addEventListener("keydown", e => keys[e.code] = true);
+  window.addEventListener("keyup", e => keys[e.code] = false);
+
+  animate();
+}
+
+function addPlatform(x,y,z,w=2,h=0.3,d=2,color=0x5555ff) {
+  const geo = new THREE.BoxGeometry(w,h,d);
+  const mat = new THREE.MeshStandardMaterial({ color });
+  const mesh = new THREE.Mesh(geo,mat);
+  mesh.position.set(x,y,z);
+  scene.add(mesh);
+  platforms.push(mesh);
+}
+
+// =========================
+// MOVEMENT
+// =========================
+function updateMovement() {
+  if (!currentPlayer) return;
+
+  let dx = 0, dz = 0;
+  if (keys["KeyW"] || keys["ArrowUp"]) dz -= MOVE_SPEED;
+  if (keys["KeyS"] || keys["ArrowDown"]) dz += MOVE_SPEED;
+  if (keys["KeyA"] || keys["ArrowLeft"]) dx -= MOVE_SPEED;
+  if (keys["KeyD"] || keys["ArrowRight"]) dx += MOVE_SPEED;
+
+  playerMesh.position.x += dx;
+  playerMesh.position.z += dz;
+
+  if ((keys["Space"] || keys["KeyJ"]) && Math.abs(velocityY) < 0.001) {
+    velocityY = JUMP_FORCE;
+  }
+
+  velocityY += GRAVITY;
+  playerMesh.position.y += velocityY;
+
+  let onPlatform = false;
+  platforms.forEach(p => {
+    const top = p.position.y + 0.25;
+    if (Math.abs(playerMesh.position.x - p.position.x) < 1.2 &&
+        Math.abs(playerMesh.position.z - p.position.z) < 1.2 &&
+        playerMesh.position.y <= top + 0.1 &&
+        playerMesh.position.y >= top - 1.0) {
+      playerMesh.position.y = top;
+      velocityY = 0;
+      onPlatform = true;
+    }
+  });
+
+  if (playerMesh.position.y < -5) {
+    playerMesh.position.set(0,1,0);
+    velocityY = 0;
+  }
+
+  camera.position.set(
+    playerMesh.position.x,
+    playerMesh.position.y + 2,
+    playerMesh.position.z + 6
+  );
+  camera.lookAt(playerMesh.position);
+}
+
+// =========================
+// JSONBIN
+// =========================
+async function fetchState() {
+  const res = await fetch(`${JSONBIN_URL}/latest`, {
+    headers:{ "X-Master-Key": MASTER_KEY }
+  });
+  const json = await res.json();
+  return json.record || {};
+}
+
+async function saveState() {
+  gameState.players[currentPlayer] = {
+    x: playerMesh.position.x,
+    y: playerMesh.position.y,
+    z: playerMesh.position.z
+  };
+
+  await fetch(JSONBIN_URL, {
+    method:"PUT",
+    headers:{
+      "Content-Type":"application/json",
+      "X-Master-Key": MASTER_KEY
+    },
+    body: JSON.stringify(gameState)
+  });
+}
+
+async function syncFromServer() {
+  try {
+    const state = await fetchState();
+    gameState = state;
+    updateOtherPlayers();
+    statusSpan.textContent = " synced";
+  } catch {
+    statusSpan.textContent = " offline";
+  }
+}
+
+function updateOtherPlayers() {
+  Object.keys(gameState.players).forEach(name => {
+    if (name === currentPlayer) return;
+    const pos = gameState.players[name];
+
+    if (!otherPlayers[name]) {
+      const geo = new THREE.BoxGeometry(0.6,1,0.6);
+      const mat = new THREE.MeshStandardMaterial({ color:0xffaa00 });
+      const mesh = new THREE.Mesh(geo,mat);
+      scene.add(mesh);
+      otherPlayers[name] = mesh;
+    }
+
+    otherPlayers[name].position.set(pos.x,pos.y,pos.z);
+  });
+
+  Object.keys(otherPlayers).forEach(name => {
+    if (!gameState.players[name]) {
+      scene.remove(otherPlayers[name]);
+      delete otherPlayers[name];
+    }
+  });
+}
+
+// =========================
+// UI
+// =========================
+joinBtn.addEventListener("click", async () => {
+  const name = nameInput.value.trim();
+  if (!name) return alert("Enter a name");
+
+  currentPlayer = name;
+  statusSpan.textContent = " joining...";
+
+  await syncFromServer();
+
+  if (!gameState.players[currentPlayer]) {
+    gameState.players[currentPlayer] = { x:0, y:1, z:0 };
+    await saveState();
+  }
+
+  const pos = gameState.players[currentPlayer];
+  playerMesh.position.set(pos.x,pos.y,pos.z);
+
+  statusSpan.textContent = " joined";
+
+  pollTimer = setInterval(syncFromServer, POLL_INTERVAL);
+});
+
+// =========================
+// MAIN LOOP
+// =========================
+function animate() {
+  requestAnimationFrame(animate);
+  updateMovement();
+  renderer.render(scene,camera);
+
+  if (currentPlayer && Math.random() < 0.1) saveState();
+}
+
+// =========================
+// START
+// =========================
+init3D();
+syncFromServer();
+</script>
+
+</body>
+</html>

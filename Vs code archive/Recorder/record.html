@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Screen Recorder (Auto Stop + Safe Stop)</h2>
+
+<button id="startBtn">Start Recording</button>
+<button id="stopBtn" disabled>Stop Recording</button>
+<button id="downloadBtn" disabled>Download</button>
+
+<p id="status">Status: Idle</p>
+
+<script>
+let recorder;
+let chunks = [];
+let stream;
+let autoStopTimer;
+
+function safeStop(reason) {
+    if (!recorder || recorder.state === "inactive") return;
+
+    recorder.stop();
+    if (stream) stream.getTracks().forEach(t => t.stop());
+
+    document.getElementById("stopBtn").disabled = true;
+    document.getElementById("downloadBtn").disabled = false;
+    document.getElementById("status").innerText = "Status: " + reason;
+
+    clearTimeout(autoStopTimer);
+}
+
+document.getElementById("startBtn").onclick = async () => {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+            frameRate: 20,
+            width: 1280,
+            height: 720
+        },
+        audio: false
+    });
+
+    recorder = new MediaRecorder(stream, {
+        mimeType: "video/webm; codecs=vp8",
+        videoBitsPerSecond: 800000
+    });
+
+    chunks = [];
+
+    recorder.ondataavailable = e => chunks.push(e.data);
+
+    recorder.onstop = () => {
+        document.getElementById("downloadBtn").disabled = false;
+    };
+
+    // Detect if stream dies (sleep, lock, lid close)
+    stream.getTracks()[0].onended = () => {
+        safeStop("Stopped due to system event (sleep/lock/lid)");
+    };
+
+    recorder.start(1000);
+
+    document.getElementById("status").innerText = "Status: Recording...";
+    document.getElementById("stopBtn").disabled = false;
+
+    // AUTO STOP AFTER 1 HOUR
+    autoStopTimer = setTimeout(() => {
+        safeStop("Auto-stopped after 1 hour");
+    }, 3600000);
+};
+
+document.getElementById("stopBtn").onclick = () => {
+    safeStop("Stopped manually");
+};
+
+document.getElementById("downloadBtn").onclick = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "screen_recording.webm";
+    a.click();
+};
+</script>
+
+</body>
+</html>

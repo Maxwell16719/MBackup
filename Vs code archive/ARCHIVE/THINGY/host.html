@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Host Editor</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Toolbar */
+  #toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #ddd;
+    background: #f7f7f7;
+  }
+
+  #toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #toolbar button {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    background: #fff;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  #toolbar button:hover { background: #eaeaea; }
+
+  /* Setup panel */
+  #setup-panel {
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 10px;
+    width: fit-content;
+    display: none;
+  }
+
+  #setup-panel input {
+    padding: 4px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    width: 200px;
+  }
+
+  /* PIN panel */
+  #pin-panel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #pin-panel input {
+    padding: 4px;
+    width: 100px;
+  }
+  #pin-error {
+    color: red;
+    font-size: 13px;
+    display: none;
+  }
+
+  /* Status bar */
+  #status-bar {
+    margin-left: auto;
+    font-size: 14px;
+    opacity: 0.8;
+  }
+
+  /* Main layout */
+  #main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Canvas */
+  #canvas-wrapper {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #e0e0e0;
+  }
+  #canvas {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(0,0,0,0.2);
+    overflow: hidden;
+  }
+
+  /* Blocks */
+  .block {
+    position: absolute;
+    box-sizing: border-box;
+    cursor: move;
+  }
+  .block.selected { border: 2px solid #1a73e8; }
+  .resize-handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #1a73e8;
+    bottom: -5px;
+    right: -5px;
+    cursor: se-resize;
+    border-radius: 50%;
+  }
+  .block-content {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .block-text { font-size: 20px; padding: 4px; color: #000; }
+  .block-poll, .block-quiz, .block-short { font-size: 16px; padding: 4px; }
+
+  /* Side panel */
+  #side-panel {
+    width: 340px;
+    border-left: 1px solid #ddd;
+    padding: 10px;
+    background: #fafafa;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  #side-panel h3 { margin-top: 0; }
+  #side-panel input,
+  #side-panel textarea {
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 4px;
+    box-sizing: border-box;
+  }
+  #side-panel button {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    background: #fff;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  #side-panel button:hover { background: #eaeaea; }
+
+  /* Results box */
+  #results-box {
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 14px;
+    border: 1px solid #ddd;
+    padding: 6px;
+    background: #fff;
+  }
+
+  /* Player list */
+  #player-list {
+    margin-top: 10px;
+    padding: 8px;
+    border: 1px solid #ddd;
+    background: #fff;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 14px;
+  }
+  .player-entry {
+    padding: 4px 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  /* Shake animation */
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-4px); }
+    100% { transform: translateX(0); }
+  }
+  .shake {
+    animation: shake 0.3s;
+  }
+</style>
+</head>
+
+<body>
+
+<!-- Toolbar -->
+<div id="toolbar">
+
+  <!-- PIN Panel -->
+  <div id="pin-panel">
+    <span>Enter Host PIN:</span>
+    <input type="password" id="pin-input">
+    <button id="pin-unlock">Unlock</button>
+    <span id="pin-error">Incorrect PIN</span>
+    <div id="status-bar">Status: Locked</div>
+  </div>
+
+  <!-- Session Setup Panel -->
+  <div id="setup-panel">
+    <div><strong>Session Name:</strong> Host's Session</div>
+
+    <div style="margin-top:6px;">
+      <div>Session Password:</div>
+      <input type="text" id="session-password">
+    </div>
+
+    <button id="start-session">Start Session</button>
+  </div>
+
+  <!-- Full Editor Toolbar (hidden until session starts) -->
+  <div id="toolbar-row" style="display:none;">
+    <button id="add-text">Add Text</button>
+    <button id="add-image">Add Image</button>
+    <button id="add-poll">Add Poll</button>
+    <button id="add-quiz">Add Quiz</button>
+    <button id="add-short">Add Short</button>
+
+    <label>
+      <input type="checkbox" id="snap-checkbox" checked>
+      Snap to Grid
+    </label>
+
+    <button id="preview-btn">Preview</button>
+
+    <label>
+      <input type="checkbox" id="reveal-results-checkbox">
+      Reveal results to players
+    </label>
+
+    <button id="show-results">Show Results</button>
+    <button id="clear-slide-results">Clear This Slide</button>
+    <button id="clear-all-results">Clear All Results</button>
+
+    <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+      <button id="prev-slide">Prev</button>
+      <button id="next-slide">Next</button>
+      <span>Slide:</span>
+      <input type="number" id="slide-number" min="1" value="1" style="width:50px;">
+      <button id="go-slide">Go</button>
+    </div>
+
+    <div id="status-bar"></div>
+  </div>
+
+</div>
+
+<!-- Main layout -->
+<div id="main">
+
+  <!-- Canvas -->
+  <div id="canvas-wrapper">
+    <div id="canvas"></div>
+  </div>
+
+  <!-- Side panel -->
+  <div id="side-panel">
+
+    <h3>Block Properties</h3>
+    <div id="no-selection">No block selected</div>
+
+    <div id="properties" style="display:none;">
+      <div><strong>Type:</strong> <span id="prop-type"></span></div>
+
+      <label>Text / Question:</label>
+      <textarea id="prop-text" rows="3"></textarea>
+
+      <label>Options (poll/quiz):</label>
+      <textarea id="prop-options" rows="4"></textarea>
+
+      <label>Correct answer (quiz):</label>
+      <input type="text" id="prop-correct">
+
+      <label>X:</label>
+      <input type="number" id="prop-x">
+
+      <label>Y:</label>
+      <input type="number" id="prop-y">
+
+      <label>Width:</label>
+      <input type="number" id="prop-w">
+
+      <label>Height:</label>
+      <input type="number" id="prop-h">
+
+      <button id="prop-delete">Delete Block</button>
+    </div>
+
+    <h3>Results (current slide)</h3>
+    <div id="results-box">No answers yet.</div>
+
+    <h3>Players</h3>
+    <div id="player-list">No players online</div>
+
+  </div>
+</div>
+
+<script>
+/* -------------------------
+   CONFIG
+------------------------- */
+const SLIDES_BIN_URL = "https://api.jsonbin.io/v3/b/6a346df4f5f4af5e290ba0ed";
+const RESULTS_BIN_URL = "https://api.jsonbin.io/v3/b/6a349b6af5f4af5e290c43f6";
+const PLAYERS_BIN_URL = "https://api.jsonbin.io/v3/b/6a346e33da38895dfeda1e56";
+const MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+
+const GRID = 10;
+let snap = true;
+
+let slides = [{ slide: 1, blocks: [] }];
+let current = 0;
+let selected = null;
+let blockId = 0;
+
+let dirty = false;
+let sessionStarted = false;
+let sessionPassword = "";
+
+/* Status bar */
+function setStatus(text) {
+  document.querySelectorAll("#status-bar").forEach(el => el.textContent = "Status: " + text);
+}
+
+/* -------------------------
+   HOST PIN LOCK
+------------------------- */
+const pinInput = document.getElementById("pin-input");
+const pinError = document.getElementById("pin-error");
+const pinPanel = document.getElementById("pin-panel");
+const setupPanel = document.getElementById("setup-panel");
+const toolbarRow = document.getElementById("toolbar-row");
+
+document.getElementById("pin-unlock").onclick = () => {
+  if (pinInput.value === "1231") {
+    pinError.style.display = "none";
+    pinPanel.style.display = "none";
+    setupPanel.style.display = "block";
+    setStatus("Session not started");
+  } else {
+    pinError.style.display = "inline";
+    pinPanel.classList.add("shake");
+    setTimeout(() => pinPanel.classList.remove("shake"), 300);
+  }
+};
+
+/* -------------------------
+   START SESSION
+------------------------- */
+document.getElementById("start-session").onclick = () => {
+  sessionPassword = document.getElementById("session-password").value.trim();
+  if (!sessionPassword) return;
+
+  sessionStarted = true;
+  setupPanel.style.display = "none";
+  toolbarRow.style.display = "flex";
+
+  setStatus("Saved ✓");
+};
+
+/* -------------------------
+   LOAD SLIDES
+------------------------- */
+async function loadSlidesFromCloud() {
+  try {
+    setStatus("Pulling…");
+    const res = await fetch(SLIDES_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+
+    if (record.slides) {
+      slides = record.slides;
+      current = record.currentSlide || 0;
+      document.getElementById("reveal-results-checkbox").checked = !!record.revealResults;
+      document.getElementById("slide-number").value = current + 1;
+    }
+
+    setStatus("Saved ✓");
+  } catch (e) {
+    setStatus("Offline / Reconnecting…");
+  }
+}
+
+/* -------------------------
+   AUTO-SAVE
+------------------------- */
+setInterval(() => { if (dirty && sessionStarted) saveToCloud(); }, 1000);
+
+async function saveToCloud() {
+  dirty = false;
+  setStatus("Saving…");
+
+  const payload = {
+    currentSlide: current,
+    revealResults: document.getElementById("reveal-results-checkbox").checked,
+    slides,
+    sessionPassword
+  };
+
+  try {
+    await fetch(SLIDES_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(payload)
+    });
+    setStatus("Saved ✓");
+  } catch (e) {
+    setStatus("Offline / Reconnecting…");
+  }
+}
+
+function markDirty() { dirty = true; }
+
+/* -------------------------
+   RENDER SLIDE
+------------------------- */
+const canvas = document.getElementById("canvas");
+
+function getSlide() { return slides[current]; }
+function snapVal(v) { return snap ? Math.round(v / GRID) * GRID : v; }
+
+function render() {
+  canvas.innerHTML = "";
+  const slide = getSlide();
+
+  slide.blocks.forEach(block => {
+    const el = document.createElement("div");
+    el.className = "block";
+    el.dataset.id = block.id;
+    el.style.left = block.x + "px";
+    el.style.top = block.y + "px";
+    el.style.width = block.w + "px";
+    el.style.height = block.h + "px";
+
+    if (block.id === selected) el.classList.add("selected");
+
+    const content = document.createElement("div");
+    content.className = "block-content";
+
+    if (block.type === "text") {
+      content.innerHTML = `<div class="block-text">${block.text}</div>`;
+    }
+    if (block.type === "image") {
+      content.innerHTML = `<div class="block-text">[Image: ${block.text}]</div>`;
+    }
+    if (block.type === "poll") {
+      content.innerHTML = `<div class="block-poll">${block.text}</div>`;
+    }
+    if (block.type === "quiz") {
+      content.innerHTML = `<div class="block-quiz">${block.text}</div>`;
+    }
+    if (block.type === "short") {
+      content.innerHTML = `<div class="block-short">${block.text}</div>`;
+    }
+
+    const handle = document.createElement("div");
+    handle.className = "resize-handle";
+
+    el.appendChild(content);
+    el.appendChild(handle);
+    canvas.appendChild(el);
+
+    /* DRAGGING */
+    let dragging = false;
+    let offX = 0, offY = 0;
+
+    el.addEventListener("mousedown", e => {
+      if (e.target === handle) return;
+      selected = block.id;
+      updatePanel();
+      render();
+
+      dragging = true;
+      const rect = el.getBoundingClientRect();
+      offX = e.clientX - rect.left;
+      offY = e.clientY - rect.top;
+      e.preventDefault();
+    });
+
+    document.addEventListener("mousemove", e => {
+      if (!dragging || selected !== block.id) return;
+      const rect = canvas.getBoundingClientRect();
+      let x = snapVal(e.clientX - rect.left - offX);
+      let y = snapVal(e.clientY - rect.top - offY);
+      block.x = Math.max(0, Math.min(x, canvas.clientWidth - block.w));
+      block.y = Math.max(0, Math.min(y, canvas.clientHeight - block.h));
+      render();
+      updatePanel();
+      markDirty();
+    });
+
+    document.addEventListener("mouseup", () => dragging = false);
+
+    /* RESIZING */
+    let resizing = false;
+    let startW = 0, startH = 0, startX = 0, startY = 0;
+
+    handle.addEventListener("mousedown", e => {
+      selected = block.id;
+      updatePanel();
+      render();
+
+      resizing = true;
+      const rect = canvas.getBoundingClientRect();
+      startX = e.clientX - rect.left;
+      startY = e.clientY - rect.top;
+      startW = block.w;
+      startH = block.h;
+      e.stopPropagation();
+      e.preventDefault();
+    });
+
+    document.addEventListener("mousemove", e => {
+      if (!resizing || selected !== block.id) return;
+      const rect = canvas.getBoundingClientRect();
+      let dx = (e.clientX - rect.left) - startX;
+      let dy = (e.clientY - rect.top) - startY;
+      block.w = Math.max(40, snapVal(startW + dx));
+      block.h = Math.max(30, snapVal(startH + dy));
+      render();
+      updatePanel();
+      markDirty();
+    });
+
+    document.addEventListener("mouseup", () => resizing = false);
+  });
+}
+
+/* -------------------------
+   PROPERTIES PANEL
+------------------------- */
+const noSel = document.getElementById("no-selection");
+const props = document.getElementById("properties");
+const pType = document.getElementById("prop-type");
+const pText = document.getElementById("prop-text");
+const pOpt = document.getElementById("prop-options");
+const pCorrect = document.getElementById("prop-correct");
+const pX = document.getElementById("prop-x");
+const pY = document.getElementById("prop-y");
+const pW = document.getElementById("prop-w");
+const pH = document.getElementById("prop-h");
+
+function getBlock() {
+  return getSlide().blocks.find(b => b.id === selected);
+}
+/* -------------------------
+   ADD BLOCKS
+------------------------- */
+function addBlock(type) {
+  const slide = getSlide();
+  const id = "b" + (++blockId);
+
+  const block = {
+    id,
+    type,
+    text:
+      type === "text" ? "New text" :
+      type === "poll" ? "Poll question" :
+      type === "quiz" ? "Quiz question" :
+      type === "short" ? "Short response question" :
+      "Image",
+    options: (type === "poll" || type === "quiz") ? ["Option 1", "Option 2"] : [],
+    correct: "",
+    x: snapVal(100),
+    y: snapVal(100),
+    w: 300,
+    h: 120
+  };
+
+  slide.blocks.push(block);
+  selected = id;
+  render();
+  updatePanel();
+  markDirty();
+}
+
+document.getElementById("add-text").onclick = () => addBlock("text");
+document.getElementById("add-image").onclick = () => addBlock("image");
+document.getElementById("add-poll").onclick = () => addBlock("poll");
+document.getElementById("add-quiz").onclick = () => addBlock("quiz");
+document.getElementById("add-short").onclick = () => addBlock("short");
+
+/* -------------------------
+   SNAP TOGGLE
+------------------------- */
+document.getElementById("snap-checkbox").addEventListener("change", e => {
+  snap = e.target.checked;
+});
+
+/* -------------------------
+   SLIDE NAVIGATION
+------------------------- */
+function ensureSlide(i) {
+  while (slides.length <= i) slides.push({ slide: slides.length + 1, blocks: [] });
+}
+
+function goToSlide(i) {
+  ensureSlide(i);
+  current = i;
+  selected = null;
+  document.getElementById("slide-number").value = i + 1;
+  render();
+  updatePanel();
+  markDirty();
+}
+
+document.getElementById("prev-slide").onclick = () => {
+  if (current > 0) goToSlide(current - 1);
+};
+
+document.getElementById("next-slide").onclick = () => {
+  goToSlide(current + 1);
+};
+
+document.getElementById("go-slide").onclick = () => {
+  let n = parseInt(document.getElementById("slide-number").value);
+  if (n < 1) n = 1;
+  goToSlide(n - 1);
+};
+
+/* -------------------------
+   PREVIEW
+------------------------- */
+document.getElementById("preview-btn").onclick = () => {
+  const slide = getSlide();
+  localStorage.setItem("CURRENT_SLIDE_DATA", JSON.stringify(slide));
+  window.open("player.html", "_blank");
+};
+
+/* -------------------------
+   REVEAL RESULTS SYNC
+------------------------- */
+document.getElementById("reveal-results-checkbox").addEventListener("change", () => {
+  markDirty();
+});
+
+/* -------------------------
+   RESULTS SYSTEM
+------------------------- */
+async function loadResultsForSlide(slideIndex) {
+  try {
+    const res = await fetch(RESULTS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+
+    const answers = record[slideIndex] || [];
+    const box = document.getElementById("results-box");
+
+    if (!answers.length) {
+      box.innerHTML = "No answers yet.";
+      return;
+    }
+
+    box.innerHTML = answers
+      .map(a => {
+        return `
+          <div style="margin-bottom:6px;">
+            <strong>${a.name}</strong><br>
+            Answer: ${a.answer}
+          </div>
+        `;
+      })
+      .join("");
+  } catch (e) {
+    console.log("Could not load results");
+  }
+}
+
+/* Auto-refresh results every 1 second */
+setInterval(() => loadResultsForSlide(current), 1000);
+
+/* -------------------------
+   CLEAR RESULTS (THIS SLIDE)
+------------------------- */
+document.getElementById("clear-slide-results").onclick = async () => {
+  try {
+    const res = await fetch(RESULTS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+
+    record[current] = [];
+
+    await fetch(RESULTS_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(record)
+    });
+
+    loadResultsForSlide(current);
+  } catch (e) {
+    console.log("Could not clear slide results");
+  }
+};
+
+/* -------------------------
+   CLEAR ALL RESULTS
+------------------------- */
+document.getElementById("clear-all-results").onclick = async () => {
+  try {
+    await fetch(RESULTS_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify({})
+    });
+
+    loadResultsForSlide(current);
+  } catch (e) {
+    console.log("Could not clear all results");
+  }
+};
+
+/* -------------------------
+   SHOW RESULTS BUTTON
+------------------------- */
+document.getElementById("show-results").onclick = () => {
+  loadResultsForSlide(current);
+};
+
+/* -------------------------
+   REALTIME PLAYER LIST
+------------------------- */
+async function loadPlayers() {
+  try {
+    const res = await fetch(PLAYERS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const players = data.record || [];
+
+    const now = Date.now();
+    const list = document.getElementById("player-list");
+
+    if (!players.length) {
+      list.innerHTML = "No players online";
+      return;
+    }
+
+    list.innerHTML = players
+      .map(p => {
+        const last = p.lastSeen || p.joinedAt;
+        const secondsAgo = Math.floor((now - last) / 1000);
+        const status = secondsAgo <= 10 ? "🟢 Online" : "⚪ Offline";
+
+        const joined = new Date(p.joinedAt).toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit"
+        });
+
+        return `
+          <div class="player-entry">
+            <strong>${p.name}</strong><br>
+            ${status} — active ${secondsAgo}s ago<br>
+            Joined ${joined}<br>
+            Device: ${p.device || "Unknown"}
+          </div>
+        `;
+      })
+      .join("");
+  } catch (e) {
+    console.log("Could not load players");
+  }
+}
+
+/* Refresh player list every 1 second */
+setInterval(loadPlayers, 1000);
+
+/* -------------------------
+   CLEAN INACTIVE PLAYERS
+------------------------- */
+async function pruneInactivePlayers() {
+  try {
+    const res = await fetch(PLAYERS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    let players = data.record || [];
+
+    const now = Date.now();
+
+    players = players.filter(p => (now - (p.lastSeen || p.joinedAt)) < 10000);
+
+    await fetch(PLAYERS_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(players)
+    });
+  } catch (e) {
+    console.log("Could not prune inactive players");
+  }
+}
+
+/* Prune every 5 seconds */
+setInterval(pruneInactivePlayers, 5000);
+
+/* -------------------------
+   INIT
+------------------------- */
+(async () => {
+  await loadSlidesFromCloud();
+  render();
+  updatePanel();
+})();

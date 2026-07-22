@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Supabase Connection Test</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
+<body style="font-family: Arial; background:#111; color:#eee; padding:40px;">
+
+<h1>Supabase Connection Test</h1>
+
+<p id="result">Testing connection...</p>
+
+<script>
+const SUPABASE_URL = "https://bghqbjnoqfzfhzvofitf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_D3BlPZgbAzw2-NI9A86Yhw_FEOLNU49";
+
+const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function testConnection() {
+    // Try listing the bucket
+    const { data, error } = await supabase.storage.from("filetransfer").list("");
+
+    const result = document.getElementById("result");
+
+    if (error) {
+        result.innerHTML = "❌ FAILED<br><br>Error: " + error.message;
+    } else {
+        result.innerHTML = "✅ CONNECTED<br><br>Bucket contents:<br>" + JSON.stringify(data);
+    }
+}
+
+testConnection();
+</script>
+
+</body>
+</html>

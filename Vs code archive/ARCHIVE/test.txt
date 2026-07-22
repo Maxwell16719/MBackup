@@ -1,0 +1,5 @@
+// ====== CONFIG ======
+  const API_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+  const BIN_ID  = "6a24bf44da38895dfe92f4e0";
+  const UNLOCK_PASSWORD = "13579";
+  // ====================

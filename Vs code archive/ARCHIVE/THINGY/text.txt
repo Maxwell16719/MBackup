@@ -1,0 +1,7 @@
+/* ===========================
+   JSONBIN CONFIG
+   =========================== */
+const BIN_URL = "https://api.jsonbin.io/v3/b/6a346df4f5f4af5e290ba0ed";        // stores slides + currentSlide + joinCode
+const ANSWERS_URL = "https://api.jsonbin.io/v3/b/6a346e33da38895dfeda1e56"; // stores array of answers
+const ACCESS_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+const MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";        // needed for submitting answers

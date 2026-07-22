@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Shared Link Board (JSONBin)</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        input { width: 300px; padding: 8px; }
+        button { padding: 8px 12px; }
+        #currentLink { margin-top: 20px; font-size: 20px; }
+    </style>
+</head>
+<body>
+
+<h2>Shared Link Board (JSONBin)</h2>
+
+<input id="linkInput" placeholder="Enter a link...">
+<button onclick="sendLink()">Send</button>
+
+<div id="currentLink"></div>
+
+<script>
+    const BIN_ID = "6a40608ada38895dfe094b0d";
+    const MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+
+    function normalizeLink(link) {
+        // If user types "google.com", convert to "https://google.com"
+        if (!link.startsWith("http://") && !link.startsWith("https://")) {
+            return "https://" + link;
+        }
+        return link;
+    }
+
+    async function sendLink() {
+        let link = document.getElementById("linkInput").value.trim();
+        if (!link) return;
+
+        link = normalizeLink(link);
+
+        await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Master-Key": MASTER_KEY
+            },
+            body: JSON.stringify({ link })
+        });
+
+        document.getElementById("linkInput").value = "";
+    }
+
+    async function fetchLink() {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+            headers: { "X-Master-Key": MASTER_KEY }
+        });
+
+        const data = await res.json();
+        const link = data.record.link;
+
+        if (link) {
+            document.getElementById("currentLink").innerHTML =
+                `Current Link: <a href="${link}" target="_blank">${link}</a>`;
+        }
+    }
+
+    // Poll JSONBin every 1 second
+    setInterval(fetchLink, 1000);
+
+    // Load immediately
+    fetchLink();
+</script>
+
+</body>
+</html>

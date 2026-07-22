@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tower of Hanoi Visualizer</title>
+
+<style>
+/* ---------- VARIABLES ---------- */
+:root {
+    --disc-height: 14px;
+    --tower-base-width: 120px;
+    --tower-base-height: 12px;
+    --tower-rod-height: 160px;
+    --tower-rod-width: 12px;
+    --header-font-size: 32px;
+    --font-size: 14px;
+}
+
+@media (min-width: 768px) {
+    :root {
+        --disc-height: 20px;
+        --tower-base-width: 200px;
+        --tower-base-height: 20px;
+        --tower-rod-height: 240px;
+        --tower-rod-width: 20px;
+        --header-font-size: 48px;
+        --font-size: 18px;
+    }
+}
+
+/* ---------- RESET ---------- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* ---------- LAYOUT ---------- */
+body {
+    background: #000;
+    color: #fff;
+    font-family: sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+}
+
+h1 {
+    text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff,
+                 -1px 1px 0 #fff, 1px 1px 0 #fff;
+    color: #000;
+    font-size: var(--header-font-size);
+    margin-bottom: 20px;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+}
+
+/* ---------- INPUTS ---------- */
+.input-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--font-size);
+}
+
+.slider {
+    width: 200px;
+}
+
+button {
+    padding: 8px 16px;
+    font-size: var(--font-size);
+    cursor: pointer;
+}
+
+/* ---------- TOWERS ---------- */
+.towers-group {
+    display: flex;
+    gap: 40px;
+}
+
+.tower {
+    position: relative;
+    width: var(--tower-base-width);
+    height: calc(var(--tower-rod-height) + var(--tower-base-height));
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.rod {
+    position: absolute;
+    bottom: var(--tower-base-height);
+    width: var(--tower-rod-width);
+    height: var(--tower-rod-height);
+    background: #aaa;
+}
+
+.base {
+    position: absolute;
+    bottom: 0;
+    width: var(--tower-base-width);
+    height: var(--tower-base-height);
+    background: #fff;
+}
+
+/* ---------- DISCS ---------- */
+.disc {
+    height: var(--disc-height);
+    border-radius: 4px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    transition: all var(--speed) linear;
+}
+
+/* ---------- SPEED CONTROL ---------- */
+.transition-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--font-size);
+}
+</style>
+</head>
+
+<body>
+
+<h1>Tower of Hanoi Visualizer</h1>
+
+<div class="container">
+
+    <div class="input-group">
+        <label>Number of Discs: <span id="disc-value">3</span></label>
+        <input type="range" min="1" max="50" value="3" class="slider" id="disc-slider">
+        <button id="start">START</button>
+    </div>
+
+    <div class="towers-group">
+        <div class="tower" id="tower-0">
+            <div class="rod"></div>
+            <span class="base"></span>
+        </div>
+        <div class="tower" id="tower-1">
+            <div class="rod"></div>
+            <span class="base"></span>
+        </div>
+        <div class="tower" id="tower-2">
+            <div class="rod"></div>
+            <span class="base"></span>
+        </div>
+    </div>
+
+    <div class="transition-controls">
+        <label>Speed:</label>
+        <button id="speed-down">-</button>
+        <span id="speed-value">500 ms</span>
+        <button id="speed-up">+</button>
+    </div>
+
+</div>
+
+<script>
+/* ---------- STATE ---------- */
+let numDiscs = 3;
+let speed = 500; // ms
+const minSpeed = 5;
+const maxSpeed = 2000;
+
+document.documentElement.style.setProperty("--speed", speed + "ms");
+
+const discSlider = document.getElementById("disc-slider");
+const discValue = document.getElementById("disc-value");
+const speedValue = document.getElementById("speed-value");
+
+/* ---------- UPDATE DISC COUNT ---------- */
+discSlider.addEventListener("input", () => {
+    numDiscs = parseInt(discSlider.value);
+    discValue.textContent = numDiscs;
+});
+
+/* ---------- SPEED CONTROLS ---------- */
+document.getElementById("speed-down").onclick = () => {
+    speed = Math.max(minSpeed, speed - 25);
+    updateSpeed();
+};
+
+document.getElementById("speed-up").onclick = () => {
+    speed = Math.min(maxSpeed, speed + 25);
+    updateSpeed();
+};
+
+function updateSpeed() {
+    speedValue.textContent = speed + " ms";
+    document.documentElement.style.setProperty("--speed", speed + "ms");
+}
+
+/* ---------- BUILD INITIAL DISCS ---------- */
+function setupTowers() {
+    document.querySelectorAll(".disc").forEach(d => d.remove());
+
+    const tower = document.getElementById("tower-0");
+
+    for (let i = 0; i < numDiscs; i++) {
+        const disc = document.createElement("div");
+        disc.className = "disc";
+        disc.style.width = (40 + i * 10) + "px";
+        disc.style.background = `hsl(${(i * 20) % 360}, 80%, 60%)`;
+        disc.dataset.size = numDiscs - i;
+        disc.style.bottom = (i * parseInt(getComputedStyle(document.documentElement).getPropertyValue("--disc-height"))) + "px";
+        tower.appendChild(disc);
+    }
+}
+
+/* ---------- HANOI SOLVER ---------- */
+let moves = [];
+
+function solve(n, from, to, aux) {
+    if (n === 0) return;
+    solve(n - 1, from, aux, to);
+    moves.push([from, to]);
+    solve(n - 1, aux, to, from);
+}
+
+/* ---------- ANIMATION ---------- */
+async function animate() {
+    for (const [from, to] of moves) {
+        await moveDisc(from, to);
+    }
+}
+
+function moveDisc(from, to) {
+    return new Promise(resolve => {
+        const fromTower = document.getElementById("tower-" + from);
+        const toTower = document.getElementById("tower-" + to);
+
+        const disc = [...fromTower.querySelectorAll(".disc")]
+            .sort((a, b) => parseInt(a.dataset.size) - parseInt(b.dataset.size))[0];
+
+        const toStack = toTower.querySelectorAll(".disc").length;
+
+        disc.style.bottom = (toStack * parseInt(getComputedStyle(document.documentElement).getPropertyValue("--disc-height"))) + "px";
+
+        toTower.appendChild(disc);
+
+        setTimeout(resolve, speed);
+    });
+}
+
+/* ---------- START BUTTON ---------- */
+document.getElementById("start").onclick = () => {
+    setupTowers();
+    moves = [];
+    solve(numDiscs, 0, 2, 1);
+    animate();
+};
+</script>
+
+</body>
+</html>

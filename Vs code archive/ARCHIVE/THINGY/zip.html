@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>ZIP Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+
+<body>
+<h2>Generating ZIP…</h2>
+
+<script>
+async function buildZip() {
+  const zip = new JSZip();
+
+  const host = await fetch("host.html").then(r => r.text());
+  const player = await fetch("player.html").then(r => r.text());
+
+  zip.file("host.html", host);
+  zip.file("player.html", player);
+
+  const blob = await zip.generateAsync({ type: "blob" });
+  saveAs(blob, "bundle.zip");
+
+  document.body.innerHTML = "<h2>ZIP Downloaded ✓</h2>";
+}
+
+buildZip();
+</script>
+
+</body>
+</html>

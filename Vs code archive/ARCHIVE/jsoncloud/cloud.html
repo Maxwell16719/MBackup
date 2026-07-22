@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Secure Sync Vault</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      background: #050816;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .vault {
+      width: 100%;
+      max-width: 1100px;
+      background: #020617;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      padding: 20px 24px 24px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 16px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 11px;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #9ca3af;
+    }
+    .pill strong {
+      color: #e5e7eb;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr);
+      gap: 16px;
+    }
+    .card {
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      background: radial-gradient(circle at top left, #0b1120, #020617);
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .card small {
+      color: #9ca3af;
+      font-size: 11px;
+    }
+    label {
+      font-size: 12px;
+      color: #9ca3af;
+      display: block;
+      margin-bottom: 4px;
+    }
+    input[type="file"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #e5e7eb;
+      box-sizing: border-box;
+    }
+    input[type="file"] {
+      padding: 4px;
+    }
+    button {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #1d4ed8;
+      background: #1d4ed8;
+      color: white;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.secondary {
+      border-color: #374151;
+      background: #020617;
+      color: #e5e7eb;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .status {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 6px;
+      min-height: 14px;
+    }
+    progress {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+      background: #020617;
+    }
+    progress::-webkit-progress-bar {
+      background: #020617;
+    }
+    progress::-webkit-progress-value {
+      background: #22c55e;
+    }
+    progress::-moz-progress-bar {
+      background: #22c55e;
+    }
+    .files-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .files-header small {
+      color: #9ca3af;
+      font-size: 11px;
+    }
+    .files-list {
+      margin-top: 6px;
+      border-radius: 8px;
+      border: 1px solid #111827;
+      background: #020617;
+      max-height: 360px;
+      overflow: auto;
+      font-size: 12px;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-bottom: 1px solid #0b1120;
+    }
+    .file-row:last-child {
+      border-bottom: none;
+    }
+    .file-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .file-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-meta {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .file-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .login-card {
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .login-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .login-row input {
+      flex: 1;
+    }
+    .login-status {
+      font-size: 11px;
+      color: #9ca3af;
+      min-height: 14px;
+    }
+    .login-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    @media (max-width: 800px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+
+  <!-- JSZip for ZIP + folders -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+  <div class="vault">
+    <h1>Secure Sync Vault</h1>
+    <div class="subtitle">
+      Private, API-key-locked file space with multi-device login.
+    </div>
+    <div class="pill-row">
+      <div class="pill"><strong>API-key gate</strong> · MASTER_API_KEY required</div>
+      <div class="pill"><strong>Username + password</strong> stored encrypted in JSONBin</div>
+      <div class="pill"><strong>JSONBin sync</strong> · files as base64</div>
+    </div>
+
+    <!-- MASTER_API_KEY + account login -->
+    <div class="login-card">
+      <div><strong>Vault access</strong> · MASTER_API_KEY + account</div>
+
+      <div class="login-row">
+        <input id="master-key-input" type="password" placeholder="MASTER_API_KEY (required for all actions)" />
+        <button id="master-key-btn">Unlock</button>
+      </div>
+
+      <div class="login-row">
+        <input id="username-input" type="text" placeholder="Username" />
+        <input id="password-input" type="password" placeholder="Password / PIN" />
+      </div>
+
+      <div class="login-actions">
+        <button id="create-account-btn" class="secondary">Create account</button>
+        <button id="login-btn">Login</button>
+        <button id="forgot-btn" class="secondary">Forgot PIN</button>
+      </div>
+
+      <div class="login-status" id="login-status">Locked.</div>
+    </div>
+
+    <div class="layout" id="vault-ui" style="opacity:0.35; pointer-events:none;">
+      <!-- UPLOAD & SYNC -->
+      <div class="card">
+        <h2>Upload & sync</h2>
+        <small>Files are stored as base64 in JSONBin. Folders can be uploaded as ZIP or as individual files.</small>
+
+        <div>
+          <label for="file-input">Select files</label>
+          <input id="file-input" type="file" multiple />
+        </div>
+
+        <div class="btn-row">
+          <button id="select-folder-btn" class="secondary">Select folder</button>
+          <input id="folder-input" type="file" webkitdirectory multiple style="display:none" />
+        </div>
+
+        <div class="btn-row">
+          <button id="add-to-vault-btn">
+            Add to vault &amp; sync
+          </button>
+          <button id="force-sync-btn" class="secondary">
+            Force sync
+          </button>
+        </div>
+
+        <div class="status" id="status">Idle.</div>
+        <progress id="progress-bar" value="0" max="1"></progress>
+      </div>
+
+      <!-- FILES IN VAULT -->
+      <div class="card">
+        <div class="files-header">
+          <div>
+            <h2>Files in vault</h2>
+            <small>Download reconstructs files or folders (as ZIP). Delete removes and syncs.</small>
+          </div>
+          <small id="files-count">(0 items)</small>
+        </div>
+        <div class="files-list" id="files-list">
+          No files yet.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================
+    // 🔴 PASTE YOUR JSONBIN KEY HERE
+    // =========================
+    const X_MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+
+    // =========================
+    // CONFIG
+    // =========================
+    const CONFIG = {
+      MASTER_API_KEY: "Maxwell1231*",
+      STORAGE_URL: "https://api.jsonbin.io/v3/b/6a1f482af5f4af5e29af542b",
+      STORAGE_API_KEY: X_MASTER_KEY,
+      POLL_INTERVAL: 10000,
+      MAX_BIN_BYTES: 100 * 1024 * 1024 // ~100MB JSONBin free limit
+    };
+
+    // =========================
+    // STATE
+    // =========================
+    let vaultState = {
+      auth: null,   // { username, passwordEnc: { salt, iv, data } }
+      files: [],    // [{ id, name, path, size, type, createdAt, dataBase64 }]
+      data: ""
+    };
+
+    let masterUnlocked = false;
+    let accountLoggedIn = false;
+    let isSyncing = false;
+
+    // =========================
+    // DOM
+    // =========================
+    const masterKeyInput   = document.getElementById("master-key-input");
+    const masterKeyBtn     = document.getElementById("master-key-btn");
+    const usernameInput    = document.getElementById("username-input");
+    const passwordInput    = document.getElementById("password-input");
+    const createAccountBtn = document.getElementById("create-account-btn");
+    const loginBtn         = document.getElementById("login-btn");
+    const forgotBtn        = document.getElementById("forgot-btn");
+    const loginStatusEl    = document.getElementById("login-status");
+
+    const vaultUi          = document.getElementById("vault-ui");
+    const chooseFilesInput = document.getElementById("file-input");
+    const selectFolderBtn  = document.getElementById("select-folder-btn");
+    const folderInput      = document.getElementById("folder-input");
+    const addToVaultBtn    = document.getElementById("add-to-vault-btn");
+    const forceSyncBtn     = document.getElementById("force-sync-btn");
+    const filesListEl      = document.getElementById("files-list");
+    const filesCountEl     = document.getElementById("files-count");
+    const statusEl         = document.getElementById("status");
+    const progressBarEl    = document.getElementById("progress-bar");
+
+    // =========================
+    // UI helpers
+    // =========================
+    function setStatus(msg) {
+      if (statusEl) statusEl.textContent = msg;
+    }
+
+    function setProgress(fraction) {
+      if (!progressBarEl) return;
+      const clamped = Math.max(0, Math.min(1, fraction || 0));
+      progressBarEl.value = clamped;
+    }
+
+    function setVaultUiEnabled(enabled) {
+      if (enabled) {
+        vaultUi.style.opacity = "1";
+        vaultUi.style.pointerEvents = "auto";
+      } else {
+        vaultUi.style.opacity = "0.35";
+        vaultUi.style.pointerEvents = "none";
+      }
+    }
+
+    function setLoginStatus(msg) {
+      if (loginStatusEl) loginStatusEl.textContent = msg;
+    }
+
+    // =========================
+    // JSONBin helpers (with retry + backoff)
+    // =========================
+    async function jsonbinRequest(method, body = null, attempt = 1) {
+      const maxAttempts = 5;
+      const backoffMs = 300 * Math.pow(2, attempt - 1);
+
+      try {
+        const res = await fetch(CONFIG.STORAGE_URL, {
+          method,
+          headers: {
+            "X-Master-Key": CONFIG.STORAGE_API_KEY,
+            "Content-Type": "application/json"
+          },
+          body: body ? JSON.stringify(body) : null
+        });
+
+        if (!res.ok) {
+          if ((res.status === 429 || res.status >= 500) && attempt < maxAttempts) {
+            await new Promise(r => setTimeout(r, backoffMs));
+            return jsonbinRequest(method, body, attempt + 1);
+          }
+          throw new Error(`JSONBin error ${res.status}`);
+        }
+
+        return await res.json();
+      } catch (err) {
+        if (attempt < maxAttempts) {
+          await new Promise(r => setTimeout(r, backoffMs));
+          return jsonbinRequest(method, body, attempt + 1);
+        }
+        throw err;
+      }
+    }
+
+    async function pullFromRemote() {
+      if (!masterUnlocked) return;
+      setStatus("Pulling from JSONBin…");
+      const json = await jsonbinRequest("GET");
+      const record = json.record || json;
+
+      vaultState.auth  = record.auth || vaultState.auth;
+      vaultState.files = record.files || [];
+      vaultState.data  = record.data || "";
+
+      renderFiles();
+      setStatus("Remote data loaded.");
+    }
+
+    async function pushToRemote() {
+      if (!masterUnlocked) return;
+      setStatus("Pushing changes…");
+
+      const payload = {
+        data: vaultState.data || "",
+        files: vaultState.files,
+        auth: vaultState.auth
+      };
+
+      const approxSize = new Blob([JSON.stringify(payload)]).size;
+      if (approxSize > CONFIG.MAX_BIN_BYTES) {
+        setStatus("Bin too large for JSONBin (limit ~100MB).");
+        throw new Error("Bin too large");
+      }
+
+      const before = Date.now();
+      await jsonbinRequest("PUT", payload);
+      const elapsed = Date.now() - before;
+
+      if (elapsed > 3000) {
+        setStatus("Upload succeeded but response was slow.");
+      } else {
+        setStatus("Synced with JSONBin.");
+      }
+    }
+
+    // =========================
+    // Crypto helpers (AES-GCM + PBKDF2)
+    // =========================
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder();
+
+    function bytesToBase64(bytes) {
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBytes(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function encryptPassword(password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv   = crypto.getRandomValues(new Uint8Array(12));
+
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        textEncoder.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+
+      const key = await crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt,
+          iterations: 300000,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt"]
+      );
+
+      const plaintext = textEncoder.encode("password-check");
+      const cipherBuf = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        plaintext
+      );
+
+      return {
+        salt: bytesToBase64(salt),
+        iv:   bytesToBase64(iv),
+        data: bytesToBase64(new Uint8Array(cipherBuf))
+      };
+    }
+
+    async function verifyPassword(password, encObj) {
+      try {
+        const salt = base64ToBytes(encObj.salt);
+        const iv   = base64ToBytes(encObj.iv);
+        const data = base64ToBytes(encObj.data);
+
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          textEncoder.encode(password),
+          "PBKDF2",
+          false,
+          ["deriveKey"]
+        );
+
+        const key = await crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt,
+            iterations: 300000,
+            hash: "SHA-256"
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"]
+        );
+
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv },
+          key,
+          data
+        );
+        const text = textDecoder.decode(plainBuf);
+        return text === "password-check";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // =========================
+    // File reading + compression + “chunked” progress
+    // =========================
+    function readFileAsArrayBuffer(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(reader.error);
+        reader.onload  = () => resolve(reader.result);
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function maybeCompressImage(file) {
+      if (!file.type.startsWith("image/") || file.type === "image/gif") {
+        return file;
+      }
+
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width  = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) return resolve(file);
+              const compressedFile = new File([blob], file.name, { type: "image/jpeg" });
+              resolve(compressedFile);
+            },
+            "image/jpeg",
+            0.8
+          );
+        };
+        img.onerror = () => resolve(file);
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    function getChunkSize(bytes) {
+      if (bytes < 1 * 1024 * 1024) return 256 * 1024; // <1MB → 256KB
+      if (bytes < 10 * 1024 * 1024) return 128 * 1024; // <10MB → 128KB
+      return 64 * 1024; // larger → 64KB
+    }
+
+    async function fileToBase64WithProgress(file, onProgress) {
+      const maybeCompressed = await maybeCompressImage(file);
+      const buffer = await readFileAsArrayBuffer(maybeCompressed);
+      const bytes  = new Uint8Array(buffer);
+      const chunkSize = getChunkSize(bytes.length);
+
+      let binaryStr = "";
+      const totalChunks = Math.ceil(bytes.length / chunkSize);
+
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * chunkSize;
+        const end   = Math.min(start + chunkSize, bytes.length);
+        const chunk = bytes.subarray(start, end);
+
+        let chunkStr = "";
+        for (let j = 0; j < chunk.length; j++) {
+          chunkStr += String.fromCharCode(chunk[j]);
+        }
+        binaryStr += chunkStr;
+
+        if (onProgress) onProgress((i + 1) / totalChunks);
+        await new Promise(r => setTimeout(r, 0));
+      }
+
+      const base64 = btoa(binaryStr);
+      return { base64, size: maybeCompressed.size, type: maybeCompressed.type };
+    }
+
+    // =========================
+    // Folder + ZIP handling
+    // =========================
+    async function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const hasFolder = files.some(f => f.webkitRelativePath && f.webkitRelativePath.length > 0);
+
+      if (hasFolder) {
+        const choice = window.prompt(
+          "Folder detected.\nType 'zip' to upload as a single ZIP,\nType 'files' to upload contents individually.",
+          "zip"
+        );
+        if (!choice) return;
+
+        if (choice.toLowerCase().startsWith("zip")) {
+          await uploadFolderAsZip(files);
+        } else {
+          await uploadFolderAsFiles(files);
+        }
+      } else {
+        await uploadFilesIndividually(files);
+      }
+
+      await pushToRemote();
+      await pullFromRemote();
+    }
+
+    async function uploadFolderAsZip(files) {
+      setStatus("Zipping folder…");
+      const zip = new JSZip();
+
+      for (const file of files) {
+        const relPath = file.webkitRelativePath || file.name;
+        const buffer  = await readFileAsArrayBuffer(file);
+        zip.file(relPath, buffer);
+      }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const zipFile = new File([zipBlob], "folder.zip", { type: "application/zip" });
+
+      await uploadFilesIndividually([zipFile]);
+    }
+
+    async function uploadFolderAsFiles(files) {
+      setStatus("Uploading folder contents…");
+      for (const file of files) {
+        const relPath = file.webkitRelativePath || file.name;
+        await addSingleFileToVault(file, relPath);
+      }
+    }
+
+    async function uploadFilesIndividually(files) {
+      setStatus("Uploading files…");
+      for (const file of files) {
+        await addSingleFileToVault(file, file.name);
+      }
+    }
+
+    async function addSingleFileToVault(file, path) {
+      setStatus(`Reading ${path}…`);
+      setProgress(0);
+
+      const { base64, size, type } = await fileToBase64WithProgress(file, setProgress);
+
+      const entry = {
+        id: crypto.randomUUID(),
+        name: file.name,
+        path: path,
+        size: size,
+        type: type,
+        createdAt: new Date().toISOString(),
+        dataBase64: base64
+      };
+
+      vaultState.files.push(entry);
+      renderFiles();
+      setProgress(0);
+    }
+
+    // =========================
+    // Download (file or folder → ZIP for folder)
+    // =========================
+    async function downloadEntry(entry) {
+      if (!entry.path.includes("/")) {
+        const blob = base64ToBlob(entry.dataBase64, entry.type);
+        triggerDownload(blob, entry.name);
+        return;
+      }
+
+      const topFolder = entry.path.split("/")[0];
+      const related = vaultState.files.filter(f => f.path.startsWith(topFolder + "/"));
+
+      const zip = new JSZip();
+      for (const f of related) {
+        const blob = base64ToBlob(f.dataBase64, f.type);
+        const arrayBuffer = await blob.arrayBuffer();
+        zip.file(f.path, arrayBuffer);
+      }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      triggerDownload(zipBlob, `${topFolder}.zip`);
+    }
+
+    function base64ToBlob(base64, mime) {
+      const binary = atob(base64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime || "application/octet-stream" });
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================
+    // Render
+    // =========================
+    function renderFiles() {
+      if (!filesListEl) return;
+      filesListEl.innerHTML = "";
+
+      if (!vaultState.files.length) {
+        filesListEl.textContent = "No files yet.";
+        if (filesCountEl) filesCountEl.textContent = "(0 items)";
+        return;
+      }
+
+      if (filesCountEl) filesCountEl.textContent = `(${vaultState.files.length} items)`;
+
+      vaultState.files.forEach(entry => {
+        const row = document.createElement("div");
+        row.className = "file-row";
+
+        const main = document.createElement("div");
+        main.className = "file-main";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        nameEl.textContent = entry.path || entry.name;
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "file-meta";
+        const kb = (entry.size / 1024).toFixed(1);
+        const dateStr = new Date(entry.createdAt).toLocaleString();
+        metaEl.textContent = `${kb} KB · ${entry.type} · ${dateStr}`;
+
+        main.appendChild(nameEl);
+        main.appendChild(metaEl);
+
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
+        const dlBtn = document.createElement("button");
+        dlBtn.textContent = "Download";
+        dlBtn.onclick = () => downloadEntry(entry);
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Delete";
+        delBtn.classList.add("secondary");
+        delBtn.onclick = async () => {
+          vaultState.files = vaultState.files.filter(f => f.id !== entry.id);
+          renderFiles();
+          try {
+            await pushToRemote();
+            await pullFromRemote();
+          } catch (e) {
+            console.error(e);
+            setStatus("Failed to push changes.");
+          }
+        };
+
+        actions.appendChild(dlBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(main);
+        row.appendChild(actions);
+        filesListEl.appendChild(row);
+      });
+    }
+
+    // =========================
+    // MASTER_API_KEY + account logic
+    // =========================
+    masterKeyBtn.addEventListener("click", async () => {
+      const val = (masterKeyInput.value || "").trim();
+      if (!val) {
+        setLoginStatus("Enter MASTER_API_KEY.");
+        return;
+      }
+      if (val !== CONFIG.MASTER_API_KEY) {
+        setLoginStatus("Invalid MASTER_API_KEY.");
+        masterUnlocked = false;
+        accountLoggedIn = false;
+        setVaultUiEnabled(false);
+        return;
+      }
+
+      masterUnlocked = true;
+      setLoginStatus("MASTER_API_KEY accepted. Pulling remote data…");
+      try {
+        await pullFromRemote();
+        if (vaultState.auth && vaultState.auth.username) {
+          setLoginStatus(`MASTER_API_KEY accepted. Account present for ${vaultState.auth.username}. Login required.`);
+        } else {
+          setLoginStatus("MASTER_API_KEY accepted. No account yet — create one.");
+        }
+      } catch (e) {
+        console.error(e);
+        setLoginStatus("MASTER_API_KEY accepted, but failed to pull from JSONBin.");
+      }
+    });
+
+    createAccountBtn.addEventListener("click", async () => {
+      if (!masterUnlocked) {
+        setLoginStatus("MASTER_API_KEY required to create account.");
+        return;
+      }
+      const username = (usernameInput.value || "").trim();
+      const password = (passwordInput.value || "").trim();
+      if (!username || !password) {
+        setLoginStatus("Enter username and password to create account.");
+        return;
+      }
+
+      try {
+        const passwordEnc = await encryptPassword(password);
+        vaultState.auth = { username, passwordEnc };
+        await pushToRemote();
+        await pullFromRemote();
+        accountLoggedIn = true;
+        setVaultUiEnabled(true);
+        setLoginStatus(`Logged in as ${username} - MASTER_API_KEY-locked vault.`);
+      } catch (e) {
+        console.error(e);
+        setLoginStatus("Failed to create account.");
+      }
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      if (!masterUnlocked) {
+        setLoginStatus("MASTER_API_KEY required to login.");
+        return;
+      }
+      const username = (usernameInput.value || "").trim();
+      const password = (passwordInput.value || "").trim();
+      if (!username || !password) {
+        setLoginStatus("Enter username and password to login.");
+        return;
+      }
+
+      try {
+        await pullFromRemote();
+        if (!vaultState.auth || !vaultState.auth.username || !vaultState.auth.passwordEnc) {
+          setLoginStatus("No account exists. Create one first.");
+          return;
+        }
+        if (vaultState.auth.username !== username) {
+          setLoginStatus("Username does not match stored account.");
+          return;
+        }
+
+        const ok = await verifyPassword(password, vaultState.auth.passwordEnc);
+        if (!ok) {
+          setLoginStatus("Incorrect password.");
+          return;
+        }
+
+        accountLoggedIn = true;
+        setVaultUiEnabled(true);
+        setLoginStatus(`Logged in as ${username} - MASTER_API_KEY-locked vault.`);
+      } catch (e) {
+        console.error(e);
+        setLoginStatus("Login failed.");
+      }
+    });
+
+    // Forgot PIN: classic prompt flow, resets BOTH username + password
+    forgotBtn.addEventListener("click", async () => {
+      if (!masterUnlocked) {
+        setLoginStatus("MASTER_API_KEY required to reset PIN.");
+        return;
+      }
+
+      const newUsername = window.prompt("Forgot PIN\n\nEnter NEW username:");
+      if (!newUsername) {
+        setLoginStatus("PIN reset cancelled (no username).");
+        return;
+      }
+
+      const newPassword = window.prompt("Forgot PIN\n\nEnter NEW password / PIN:");
+      if (!newPassword) {
+        setLoginStatus("PIN reset cancelled (no password).");
+        return;
+      }
+
+      try {
+        const passwordEnc = await encryptPassword(newPassword);
+        vaultState.auth = { username: newUsername.trim(), passwordEnc };
+        await pushToRemote();
+        await pullFromRemote();
+        accountLoggedIn = true;
+        setVaultUiEnabled(true);
+        setLoginStatus(`PIN reset. Logged in as ${newUsername.trim()} - MASTER_API_KEY-locked vault.`);
+      } catch (e) {
+        console.error(e);
+        setLoginStatus("Failed to reset PIN.");
+      }
+    });
+
+    // =========================
+    // Wire upload buttons
+    // =========================
+    if (selectFolderBtn && folderInput) {
+      selectFolderBtn.onclick = () => {
+        folderInput.click();
+      };
+    }
+
+    if (folderInput) {
+      folderInput.addEventListener("change", async () => {
+        if (!masterUnlocked || !accountLoggedIn) {
+          setStatus("Unlock vault and login first.");
+          folderInput.value = "";
+          return;
+        }
+        if (!folderInput.files || !folderInput.files.length) return;
+        try {
+          isSyncing = true;
+          await handleFilesSelected(folderInput.files);
+        } catch (e) {
+          console.error(e);
+          setStatus("Failed to push changes.");
+        } finally {
+          isSyncing = false;
+          setProgress(0);
+          folderInput.value = "";
+        }
+      });
+    }
+
+    if (addToVaultBtn && chooseFilesInput) {
+      addToVaultBtn.onclick = async () => {
+        if (!masterUnlocked || !accountLoggedIn) {
+          setStatus("Unlock vault and login first.");
+          return;
+        }
+        const files = [];
+        if (chooseFilesInput.files && chooseFilesInput.files.length) {
+          files.push(...Array.from(chooseFilesInput.files));
+        }
+        if (!files.length) return;
+        try {
+          isSyncing = true;
+          await handleFilesSelected(files);
+        } catch (e) {
+          console.error(e);
+          setStatus("Failed to push changes.");
+        } finally {
+          isSyncing = false;
+          setProgress(0);
+          chooseFilesInput.value = "";
+        }
+      };
+    }
+
+    if (forceSyncBtn) {
+      forceSyncBtn.onclick = async () => {
+        if (!masterUnlocked || !accountLoggedIn) {
+          setStatus("Unlock vault and login first.");
+          return;
+        }
+        try {
+          isSyncing = true;
+          await pullFromRemote();
+        } catch (e) {
+          console.error(e);
+          setStatus("Failed to pull from JSONBin.");
+        } finally {
+          isSyncing = false;
+        }
+      };
+    }
+
+    // =========================
+    // Initial state
+    // =========================
+    setVaultUiEnabled(false);
+    setStatus("Idle. Enter MASTER_API_KEY and login.");
+    setProgress(0);
+  </script>
+</body>
+</html>

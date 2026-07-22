@@ -1,0 +1,83 @@
+ASSISTANT: Assistant is ready.
+USER: open chrome
+ASSISTANT: Opening chrome
+ASSISTANT: Assistant is ready.
+USER: Open chrome
+ASSISTANT: Opening chrome
+USER: Open Chrome
+ASSISTANT: Opening chrome
+USER: open Chrome
+ASSISTANT: Opening chrome
+USER: Open Paint
+ASSISTANT: You asked about: Open Paint
+ASSISTANT: Assistant is ready.
+USER: Hi
+ASSISTANT: Hello Helena.
+USER: Hi
+ASSISTANT: Hello Helena.
+USER: 1+1
+ASSISTANT: The answer is 2
+USER: Open File Explorer
+ASSISTANT: 
+Opening file explorer...
+USER: Close Vscode
+ASSISTANT: I didn't understand that.
+USER: Close Visual Studio code
+ASSISTANT: I didn't understand that.
+USER: What are the rules of basketball
+ASSISTANT: How would you like me to answer that?
+ASSISTANT: A) Short
+ASSISTANT: B) Medium
+ASSISTANT: C) Detailed
+ASSISTANT: D) Search online (no Chrome)
+USER: D
+ASSISTANT: I searched online for 'basketball rules' but couldn't find a clear answer.
+USER: Search up Basketball rules
+ASSISTANT: I searched online for 'up basketball rules' but couldn't find a clear answer.
+USER: End
+ASSISTANT: Shutting down...
+ASSISTANT: Waiting for TTS queue to finish...
+ASSISTANT: Assistant is ready.
+USER: remember my dog is Luna
+ASSISTANT: You said: 'my dog is Luna'. Do you want me to remember that?
+USER: Yes
+ASSISTANT: Got it. I'll remember that your dog is luna.
+USER: what do you remeber
+ASSISTANT: How would you like me to answer that?
+ASSISTANT: A) Short
+ASSISTANT: B) Medium
+ASSISTANT: C) Detailed
+ASSISTANT: D) Search online (no Chrome)
+USER: A
+ASSISTANT: I don't have built‑in info for that, but here's your question back: what do you remeber
+USER: What do you remember
+ASSISTANT: Here is what I remember:
+dog = luna
+USER: forget everything
+ASSISTANT: Okay, I forgot everything I had stored.
+USER: search tallest mountain
+ASSISTANT: I searched online for 'tallest mountain' but couldn't find a clear answer.
+USER: search tallest mountain
+ASSISTANT: I searched online for 'tallest mountain' but couldn't find a clear answer.
+USER: search for cats
+ASSISTANT: I searched online for 'cats' but couldn't find a clear answer.
+USER: type hello world
+ASSISTANT: Typing 'hello world'
+USER: hello world
+ASSISTANT: I didn't understand that.
+USER: take a screenshot
+ASSISTANT: Screenshot saved.
+USER: end
+ASSISTANT: Shutting down...
+ASSISTANT: Waiting for TTS queue to finish...
+ASSISTANT: Assistant is ready.
+USER: what is the tallest mountain
+ASSISTANT: How would you like me to answer that?
+ASSISTANT: A) Short
+ASSISTANT: B) Medium
+ASSISTANT: C) Detailed
+ASSISTANT: D) Search online (no Chrome)
+USER: D
+ASSISTANT: I searched online for 'what is the tallest mountain' but couldn't find a clear answer.
+USER: Search for what is the tallest mountain
+ASSISTANT: I searched online for 'what is the tallest mountain' but couldn't find a clear answer.

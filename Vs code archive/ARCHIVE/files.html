@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Supabase File Transfer</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0d1117;
+        color: #e6edf3;
+        padding: 40px;
+        max-width: 800px;
+        margin: auto;
+    }
+    h1 {
+        color: #58a6ff;
+        text-align: center;
+    }
+    .box {
+        background: #161b22;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border: 1px solid #30363d;
+    }
+    button {
+        background: #238636;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-top: 10px;
+        color: white;
+        font-weight: bold;
+    }
+    button:hover {
+        background: #2ea043;
+    }
+    progress {
+        width: 100%;
+        height: 20px;
+        margin-top: 10px;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<h1>Supabase File Transfer</h1>
+
+<div class="box">
+    <h2>Upload File</h2>
+    <input type="file" id="fileInput"><br><br>
+
+    <button onclick="uploadWhole()">Upload Whole File</button>
+    <button onclick="uploadChunked()">Upload Chunked</button>
+
+    <progress id="progressBar" value="0" max="100"></progress>
+    <p id="status"></p>
+</div>
+
+<div class="box">
+    <h2>Download File</h2>
+    <button onclick="downloadWhole()">Download Whole File</button>
+    <button onclick="downloadChunked()">Download Chunked</button>
+</div>
+
+<script>
+const SUPABASE_URL = "https://bghqbjnoqfzfhzvofitf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_D3BlPZgbAzw2-NI9A86Yhw_FEOLNU49";
+const BUCKET = "filetransfer";
+
+const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function setStatus(msg) {
+    document.getElementById("status").innerText = msg;
+}
+
+/* ---------------------------------------------------
+   WHOLE FILE UPLOAD
+--------------------------------------------------- */
+async function uploadWhole() {
+    const file = document.getElementById("fileInput").files[0];
+    if (!file) return setStatus("Choose a file first.");
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+        const base64 = btoa(reader.result);
+
+        const { error } = await supabase.storage
+            .from(BUCKET)
+            .upload("transfer/full.txt", base64, {
+                contentType: "text/plain",
+                upsert: true
+            });
+
+        if (error) setStatus("Upload failed: " + error.message);
+        else setStatus("Whole file uploaded.");
+    };
+
+    reader.readAsBinaryString(file);
+}
+
+/* ---------------------------------------------------
+   CHUNKED UPLOAD
+--------------------------------------------------- */
+async function uploadChunked() {
+    const file = document.getElementById("fileInput").files[0];
+    if (!file) return setStatus("Choose a file first.");
+
+    const CHUNK_SIZE = 200000;
+    const reader = new FileReader();
+
+    reader.onload = async () => {
+        const base64 = btoa(reader.result);
+        const chunks = [];
+
+        for (let i = 0; i < base64.length; i += CHUNK_SIZE) {
+            chunks.push(base64.substring(i, i + CHUNK_SIZE));
+        }
+
+        for (let i = 0; i < chunks.length; i++) {
+            const { error } = await supabase.storage
+                .from(BUCKET)
+                .upload(`transfer/chunk_${i}.txt`, chunks[i], {
+                    contentType: "text/plain",
+                    upsert: true
+                });
+
+            if (error) return setStatus("Upload failed: " + error.message);
+
+            document.getElementById("progressBar").value =
+                ((i + 1) / chunks.length) * 100;
+
+            setStatus(`Uploaded chunk ${i + 1}/${chunks.length}`);
+        }
+
+        await supabase.storage.from(BUCKET).upload(
+            "transfer/DONE.txt",
+            "DONE",
+            { contentType: "text/plain", upsert: true }
+        );
+
+        setStatus("Chunked upload complete.");
+    };
+
+    reader.readAsBinaryString(file);
+}
+
+/* ---------------------------------------------------
+   WHOLE FILE DOWNLOAD
+--------------------------------------------------- */
+async function downloadWhole() {
+    const { data, error } = await supabase.storage
+        .from(BUCKET)
+        .download("transfer/full.txt");
+
+    if (error) return setStatus("Download failed: " + error.message);
+
+    const base64 = await data.text();
+    const raw = atob(base64);
+
+    const blob = new Blob([raw], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "downloaded_file";
+    a.click();
+
+    setStatus("Whole file downloaded.");
+}
+
+/* ---------------------------------------------------
+   CHUNKED DOWNLOAD
+--------------------------------------------------- */
+async function downloadChunked() {
+    const { data: files, error } = await supabase.storage
+        .from(BUCKET)
+        .list("transfer");
+
+    if (error) return setStatus("Failed to list chunks: " + error.message);
+
+    const chunkFiles = files
+        .filter(f => f.name.startsWith("chunk_"))
+        .sort((a, b) => {
+            const ai = parseInt(a.name.split("_")[1]);
+            const bi = parseInt(b.name.split("_")[1]);
+            return ai - bi;
+        });
+
+    if (chunkFiles.length === 0)
+        return setStatus("No chunked file found.");
+
+    let fullBase64 = "";
+
+    for (const f of chunkFiles) {
+        const { data } = await supabase.storage
+            .from(BUCKET)
+            .download(`transfer/${f.name}`);
+
+        fullBase64 += await data.text();
+    }
+
+    const raw = atob(fullBase64);
+    const blob = new Blob([raw], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "downloaded_file";
+    a.click();
+
+    setStatus("Chunked file downloaded.");
+}
+</script>
+
+</body>
+</html>

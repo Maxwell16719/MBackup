@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Player</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #f5f5f5;
+  }
+
+  #join-screen, #slide-screen {
+    max-width: 600px;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 8px rgba(0,0,0,0.15);
+  }
+
+  input, button, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  button {
+    background: #1a73e8;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  button:hover { background: #155fc4; }
+
+  #question {
+    font-size: 22px;
+    margin-bottom: 20px;
+  }
+
+  .option {
+    padding: 10px;
+    background: #eee;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .option:hover { background: #ddd; }
+
+  #short-answer {
+    width: 100%;
+    height: 80px;
+    font-size: 16px;
+  }
+
+  #status {
+    text-align: center;
+    margin-top: 20px;
+    opacity: 0.7;
+  }
+</style>
+</head>
+
+<body>
+
+<!-- JOIN SCREEN -->
+<div id="join-screen">
+  <h2>Join Session</h2>
+
+  <label>Session Password:</label>
+  <input type="text" id="join-password">
+
+  <label>Your Name:</label>
+  <input type="text" id="join-name">
+
+  <button id="join-btn">Join Session</button>
+
+  <div id="join-error" style="color:red; display:none;">Incorrect password or session not started</div>
+</div>
+
+<!-- SLIDE SCREEN -->
+<div id="slide-screen" style="display:none;">
+  <div id="question"></div>
+  <div id="options"></div>
+
+  <textarea id="short-answer" placeholder="Type your answer..." style="display:none;"></textarea>
+  <button id="submit-btn" style="display:none;">Submit</button>
+
+  <div id="status"></div>
+</div>
+
+<script>
+/* -------------------------
+   CONFIG
+------------------------- */
+const SLIDES_BIN_URL = "https://api.jsonbin.io/v3/b/6a346df4f5f4af5e290ba0ed";
+const RESULTS_BIN_URL = "https://api.jsonbin.io/v3/b/6a349b6af5f4af5e290c43f6";
+const PLAYERS_BIN_URL = "https://api.jsonbin.io/v3/b/6a346e33da38895dfeda1e56";
+const MASTER_KEY = "$2a$10$cQmmZEm7Yft/pu2WJe4J1OyBqzxpy.UZeZGtDzM4JzpDlHdItiIz2";
+
+let playerName = "";
+let sessionPassword = "";
+let currentSlide = 0;
+let revealResults = false;
+
+/* -------------------------
+   JOIN SESSION
+------------------------- */
+document.getElementById("join-btn").onclick = async () => {
+  playerName = document.getElementById("join-name").value.trim();
+  sessionPassword = document.getElementById("join-password").value.trim();
+
+  if (!playerName || !sessionPassword) return;
+
+  try {
+    const res = await fetch(SLIDES_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+
+    if (!record.sessionPassword || record.sessionPassword !== sessionPassword) {
+      document.getElementById("join-error").style.display = "block";
+      return;
+    }
+
+    currentSlide = record.currentSlide || 0;
+    revealResults = !!record.revealResults;
+
+    await registerPlayer();
+
+    document.getElementById("join-screen").style.display = "none";
+    document.getElementById("slide-screen").style.display = "block";
+
+    loadSlide();
+  } catch (e) {
+    document.getElementById("join-error").style.display = "block";
+  }
+};
+
+/* -------------------------
+   REGISTER PLAYER
+------------------------- */
+async function registerPlayer() {
+  try {
+    const res = await fetch(PLAYERS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    let players = data.record || [];
+
+    const now = Date.now();
+
+    players.push({
+      name: playerName,
+      joinedAt: now,
+      lastSeen: now,
+      device: navigator.userAgent
+    });
+
+    await fetch(PLAYERS_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(players)
+    });
+  } catch (e) {}
+}
+
+/* -------------------------
+   HEARTBEAT
+------------------------- */
+setInterval(async () => {
+  try {
+    const res = await fetch(PLAYERS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    let players = data.record || [];
+
+    const me = players.find(p => p.name === playerName);
+    if (!me) return;
+
+    me.lastSeen = Date.now();
+
+    await fetch(PLAYERS_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(players)
+    });
+  } catch (e) {}
+}, 3000);
+
+/* -------------------------
+   LOAD SLIDE
+------------------------- */
+async function loadSlide() {
+  try {
+    const res = await fetch(SLIDES_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+
+    currentSlide = record.currentSlide || 0;
+    revealResults = !!record.revealResults;
+
+    const slide = record.slides[currentSlide];
+    if (!slide) return;
+
+    renderSlide(slide);
+  } catch (e) {}
+}
+
+/* Refresh slide every 1 second */
+setInterval(loadSlide, 1000);
+
+/* -------------------------
+   RENDER SLIDE
+------------------------- */
+function renderSlide(slide) {
+  const q = document.getElementById("question");
+  const opts = document.getElementById("options");
+  const short = document.getElementById("short-answer");
+  const submit = document.getElementById("submit-btn");
+
+  opts.innerHTML = "";
+  short.style.display = "none";
+  submit.style.display = "none";
+
+  const block = slide.blocks[0];
+  if (!block) {
+    q.textContent = "Waiting for host…";
+    return;
+  }
+
+  q.textContent = block.text;
+
+  if (block.type === "poll" || block.type === "quiz") {
+    block.options.forEach(opt => {
+      const div = document.createElement("div");
+      div.className = "option";
+      div.textContent = opt;
+      div.onclick = () => submitAnswer(opt);
+      opts.appendChild(div);
+    });
+  }
+
+  if (block.type === "short") {
+    short.style.display = "block";
+    submit.style.display = "block";
+    submit.onclick = () => submitAnswer(short.value.trim());
+  }
+}
+
+/* -------------------------
+   SUBMIT ANSWER
+------------------------- */
+async function submitAnswer(answer) {
+  if (!answer) return;
+
+  try {
+    const res = await fetch(RESULTS_BIN_URL + "/latest?t=" + Date.now(), {
+      headers: { "X-Master-Key": MASTER_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+
+    if (!record[currentSlide]) record[currentSlide] = [];
+
+    record[currentSlide].push({
+      name: playerName,
+      answer,
+      time: Date.now()
+    });
+
+    await fetch(RESULTS_BIN_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(record)
+    });
+
+    document.getElementById("status").textContent = "Answer submitted ✓";
+  } catch (e) {
+    document.getElementById("status").textContent = "Error submitting answer";
+  }
+}
+</script>
+
+</body>
+</html>

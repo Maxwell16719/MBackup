@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NEON AI CINEMA</title>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            background: black;
+            color: cyan;
+            font-family: Arial;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 320px;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border: 1px solid cyan;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            background: black;
+            color: cyan;
+            border: 1px solid cyan;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid cyan;
+            cursor: pointer;
+        }
+
+        #progressBar {
+            width: 100%;
+            height: 20px;
+            background: #111;
+            margin-top: 10px;
+        }
+
+        #progressFill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, cyan, magenta);
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="ui">
+    <h2>🎬 Neon AI Cinema</h2>
+
+    <input id="desc" value="Players retake Earth from biomechanical creatures in neon war">
+
+    <!-- FILE PICKER -->
+    <label>
+        🎵 Select Music
+        <input type="file" id="audioFile" accept="audio/*" hidden>
+    </label>
+
+    <button onclick="start()">Generate Video</button>
+
+    <div id="progressBar">
+        <div id="progressFill"></div>
+    </div>
+
+    <p id="stats"></p>
+
+    <button onclick="download()">Download</button>
+</div>
+
+<script>
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer();
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Neon 3D object
+let geometry = new THREE.TorusKnotGeometry();
+let material = new THREE.MeshBasicMaterial({ wireframe: true, color: 0x00ffff });
+let mesh = new THREE.Mesh(geometry, material);
+scene.add(mesh);
+
+camera.position.z = 5;
+
+let t = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    t += 0.02;
+    mesh.rotation.x += 0.01;
+    mesh.rotation.y += 0.02;
+
+    material.color.setHSL((Math.sin(t)+1)/2, 1, 0.5);
+
+    renderer.render(scene, camera);
+}
+animate();
+
+// START GENERATION
+async function start() {
+    let desc = document.getElementById("desc").value;
+    let fileInput = document.getElementById("audioFile");
+
+    let formData = new FormData();
+    formData.append("description", desc);
+
+    if (fileInput.files.length > 0) {
+        formData.append("audio", fileInput.files[0]);
+    }
+
+    await fetch("/generate", {
+        method: "POST",
+        body: formData
+    });
+
+    track();
+}
+
+// TRACK PROGRESS
+async function track() {
+    let res = await fetch("/progress");
+    let data = await res.json();
+
+    let percent = (data.current_frame / data.total_frames) * 100;
+    document.getElementById("progressFill").style.width = percent + "%";
+
+    document.getElementById("stats").innerText =
+        `Frames: ${data.current_frame}/${data.total_frames}
+Elapsed: ${data.elapsed}s
+ETA: ${data.remaining}s`;
+
+    if (!data.done) {
+        setTimeout(track, 500);
+    }
+}
+
+// DOWNLOAD VIDEO
+function download() {
+    window.location = "/video";
+}
+</script>
+
+</body>
+</html>
